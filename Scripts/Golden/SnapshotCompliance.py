@@ -1,4 +1,4 @@
-# directive: target-policy-1a-tables | # see policy.C9 -- TV + Movies compliance verdicts frozen per file; a migration must not move a verdict without the file itself changing
+# directive: target-policy-1a-tables | # see policy.C9 -- TV + Movies compliance verdicts frozen per file; a migration must not move a verdict unless the pipeline touched the file (mtime or loudness measurement moved)
 import argparse
 import json
 import os
@@ -35,13 +35,13 @@ def _Tri(Value):
 def QueryLive(Db=None):
     Db = Db or DatabaseService()
     Rows = Db.ExecuteQuery(
-        "SELECT Id, StorageRootId, FileModificationTime, LastModifiedDate, VideoCompliant, AudioCompliant, ContainerCompliant "
+        "SELECT Id, StorageRootId, FileModificationTime, LastModifiedDate, VideoCompliant, AudioCompliant, ContainerCompliant, LoudnessMeasuredAt "
         "FROM MediaFiles WHERE StorageRootId = ANY(%s) ORDER BY Id",
         (ROOTS,),
     )
     return [
         [int(R['Id']), int(R['StorageRootId']), _Epoch(R['FileModificationTime']), _Epoch(R['LastModifiedDate']),
-         _Tri(R['VideoCompliant']), _Tri(R['AudioCompliant']), _Tri(R['ContainerCompliant'])]
+         _Tri(R['VideoCompliant']), _Tri(R['AudioCompliant']), _Tri(R['ContainerCompliant']), _Epoch(R['LoudnessMeasuredAt'])]
         for R in Rows
     ]
 
@@ -49,7 +49,7 @@ def QueryLive(Db=None):
 # directive: target-policy-1a-tables | # see policy.C9
 def Counts(Files):
     Out = {}
-    for _Id, Root, _Mtime, _Lmd, V, A, C in Files:
+    for _Id, Root, _Mtime, _Lmd, V, A, C, _Loudness in Files:
         Bucket = Out.setdefault(str(Root), {D: {'true': 0, 'false': 0, 'null': 0} for D in DIMENSIONS})
         for Dim, Value in zip(DIMENSIONS, (V, A, C)):
             Bucket[Dim]['null' if Value is None else ('true' if Value else 'false')] += 1
@@ -61,12 +61,12 @@ def Compare(Snapshot, Live):
     ById = {Row[0]: Row for Row in Live}
     Mismatches, Moved, Deleted = [], [], []
     for Row in Snapshot['Files']:
-        Id, _Root, Mtime, _Lmd, V, A, C = Row
+        Id, _Root, Mtime, _Lmd, V, A, C, Loudness = Row
         LiveRow = ById.pop(Id, None)
         if LiveRow is None:
             Deleted.append(Id)
             continue
-        if LiveRow[2] != Mtime:
+        if LiveRow[2] != Mtime or LiveRow[7] != Loudness:
             Moved.append(Id)
             continue
         if (LiveRow[4], LiveRow[5], LiveRow[6]) != (V, A, C):
@@ -80,7 +80,7 @@ def Write(Path=SNAPSHOT_PATH):
     Doc = {
         'TakenAt': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'Roots': ROOTS,
-        'FileColumns': ['Id', 'StorageRootId', 'FileModificationTimeEpoch', 'LastModifiedDateEpoch', 'VideoCompliant', 'AudioCompliant', 'ContainerCompliant'],
+        'FileColumns': ['Id', 'StorageRootId', 'FileModificationTimeEpoch', 'LastModifiedDateEpoch', 'VideoCompliant', 'AudioCompliant', 'ContainerCompliant', 'LoudnessMeasuredAtEpoch'],
         'Counts': Counts(Files),
         'Files': Files,
     }

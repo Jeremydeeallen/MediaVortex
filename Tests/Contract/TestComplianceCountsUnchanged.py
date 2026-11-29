@@ -1,4 +1,4 @@
-# directive: target-policy-1a-tables | # see policy.C9 -- a migration changes a verdict without touching the file; the pipeline changes a verdict by replacing or rescanning it (mtime moves)
+# directive: target-policy-1a-tables | # see policy.C9 -- a migration changes a verdict without touching the file; the pipeline changes a verdict by replacing, rescanning or loudness-measuring it (mtime or LoudnessMeasuredAt moves)
 import importlib.util
 import sys
 import unittest
