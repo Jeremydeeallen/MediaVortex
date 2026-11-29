@@ -74,4 +74,5 @@ Tests/Contract/TestTargetAuthority.py         -- C2
 Tests/Contract/TestTargetResolver.py          -- S1 (origins, Undecided reasons, high cell)
 Tests/Contract/TestGoldenTvCommands.py        -- C6 / S3 (Tests/Contract/Golden/*.argv)
 Tests/Contract/TestComplianceCountsUnchanged.py -- C9
+Features/Policy/{ContentClassResolver,EffectiveProfile,EffectiveProfileResolver,EncoderKnobRepository,FileTierResolver,ProfileController,ProfileManagementViewModel,ProfileRepository,ProfileService,TierLadderRepository}.py, Models/ -- owned by Profiles.feature.md / profile-tier-ladder.feature.md / nvenc-*.feature.md in this directory until target-policy-delete-stored
 ```

@@ -123,7 +123,6 @@ Re-audited 2026-11-27 (`target-policy-architecture`). Schedule and exit checklis
 
 | Gap | Evidence | Directive |
 |---|---|---|
-| Policy tables, `MediaFileTargets` view, `TargetResolver`, `EncoderSelector` do not exist; `Features/Profiles` not yet `Features/Policy`; capability flags have no deploy-time writer | 18 facts with two or more authorities; 8/9/9/7 functions answer the four target questions | `target-policy-1a-tables` |
 | Verticals hold repositories and side effects; `RecomputeForFiles` resolves profile per file; `WorkBucket` expression carries `HasDialogBoostTrack` | `VideoVertical` tier-vs-profile branch; `AudioVertical` admission-gate writes | `target-policy-1b-verticals` |
 | Admission, command composer, claim SQL and disposition read `AssignedProfile` / `Profiles` / `ProfileThresholds` / code dictionaries | claim joins `Profiles` on `AssignedProfile`; `WorkerEncoderResolver` overrides 10 GUI columns | `target-policy-1c-pipeline` |
 | Ladder has no frame-rate tab; no encoder-settings, tier-acceptance, override or review-before-replace controls | 8,000 kbps = VMAF 90.4 at 59.94 fps, 98.9 at 29.97 fps | `target-policy-1d-gui` |

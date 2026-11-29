@@ -48,7 +48,7 @@ Only after step 9 is printed does the session end. If 1 to 8 cannot complete, th
 
 Four sub-phases, one session each, same slug prefix. Deletions in Phase 1 are limited to code whose only caller the sub-phase replaced; the mass deletion is Phase 2. Every sub-phase ends with golden + snapshot green and a deploy where a worker is touched.
 
-### 1a: safety net + tables + view  (`/n target-policy-1a-tables`)
+### 1a: safety net + tables + view  (`/n target-policy-1a-tables`) -- done 2026-11-28 (steps 1-6 complete; probe runs after the ffmpeg step in `deploy-baremetal-worker.py`, a host fact, not after the per-worker restart; snapshot key is mtime + `LoudnessMeasuredAt`)
 
 1. Golden + snapshot tests written first against current code (TV fixture Transcode and AudioFix argv per the Operating rules fixture shape; TV + Movies compliance counts per dimension committed as `Tests/Contract/Golden/compliance-counts.json`). Both green before anything else.
 2. Inventory `CodecFlags` + `CodecParameters` (columns, readers, live rows); result recorded in `2026-11-26-knob-inventory.md` under a dated addendum; fold rule decided (spec 4.5).
