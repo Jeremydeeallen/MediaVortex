@@ -96,7 +96,8 @@
       "WebFetch(domain:docs.stashapp.cc)",
       "WebFetch(domain:api.github.com)",
       "PowerShell(py deploy/deploy-fleet.py *)",
-      "PowerShell(py deploy/deploy-server.py *)"
+      "PowerShell(py deploy/deploy-server.py *)",
+      "PowerShell(Get-Content *)"
     ],
     "defaultMode": "bypassPermissions"
   }
