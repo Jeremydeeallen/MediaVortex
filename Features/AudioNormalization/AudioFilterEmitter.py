@@ -1,6 +1,7 @@
 # directive: audio-dialog-boost-real | # see audio-normalization.ST3
 from typing import List, Optional
 
+from Core.Logging.LoggingService import LoggingService
 from Features.AudioNormalization.AudioDispositionResolver import AudioDispositionResolver
 from Features.AudioNormalization.LanguageDetector import LanguageDetector
 from Features.AudioNormalization.Repositories.AudioComplianceRulesRepository import AudioComplianceRulesRepository
@@ -153,11 +154,9 @@ class AudioFilterEmitter:
 
     # directive: audio-dialog-boost-real | # see audio-normalization.ST3
     def _ShouldEmitDialogBoost(self, DemucsPremixPath, VocalsRmsDbfs, VocalsFallbackDbfs):
-        if not DemucsPremixPath:
-            return False
-        if VocalsRmsDbfs is not None and float(VocalsRmsDbfs) <= float(VocalsFallbackDbfs):
-            return False
-        return True
+        Emit = bool(DemucsPremixPath) and not (VocalsRmsDbfs is not None and float(VocalsRmsDbfs) <= float(VocalsFallbackDbfs))
+        LoggingService.LogInfo(f"Dialog Boost gate: premix={DemucsPremixPath!r} vocals_rms={VocalsRmsDbfs} fallback={VocalsFallbackDbfs} -> emit={Emit}", "AudioFilterEmitter", "_ShouldEmitDialogBoost")
+        return Emit
 
     # directive: bug-0087-audio-per-stream-channels | # see audio-normalization.ST3
     def _BuildOriginalBlock(self, MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R):

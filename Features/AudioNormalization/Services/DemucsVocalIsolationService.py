@@ -141,6 +141,7 @@ class DemucsVocalIsolationService:
                 f"instrumental_exists={LocalExists(InstrumentalPath)}"
             )
         VocalsRms = self._MeasureWavRmsDbfs(VocalsPath)
+        LoggingService.LogInfo(f"Vocals stem RMS {VocalsRms:.2f} dBFS for {VocalsPath}", "DemucsVocalIsolationService", "IsolateVocals")
         return DemucsIsolationResult(
             VocalsWavPath=VocalsPath,
             InstrumentalWavPath=InstrumentalPath,

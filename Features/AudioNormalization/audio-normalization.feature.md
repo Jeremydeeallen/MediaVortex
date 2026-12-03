@@ -330,6 +330,9 @@ vertical changes these freely:
 | FileReplacement | FileReplacement CALLS `MarkAudioComplete` after a successful audio-touching transcode replaces the file | `AudioStateService.MarkAudioComplete` |
 | Workers | Workers' DB row supplies the FFmpeg paths the audio vertical resolves at runtime | `WorkerContext.Current()` |
 
+- [ ] [BUG-0128] The Dialog Boost gate records its inputs: every AudioFix attempt logs the vocals-stem RMS and the gate decision, and a stereo source whose vocals RMS is above `Track1VocalsRmsFallbackDbfs` emits the boost on every worker (Windows I9-2024 included), not only on the Linux fleet. Verify: the same MediaFile re-queued on I9-2024 and dot-worker-1 yields `DialogBoostEmitted=TRUE` on both and the logged RMS values agree within 1 dB.
+- [ ] [BUG-0129] An AudioFix output whose achieved Dialog Boost loudness is outside `DialogBoostTargetLufs` +/- `LoudnessTolerance` or whose achieved true peak exceeds `TargetTruePeakDbtp` is not dispositioned `Replace`; it is held for operator review with the achieved values in the reason. Verify: replay attempt 104195's premix measurements through the composer; the attempt ends in review, not replacement.
+
 ## Seams (intra-feature; producer + consumer both inside audio vertical)
 
 | ID | Seam | Producer | Wire shape | Consumer expects | Verification |
