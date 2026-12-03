@@ -34,12 +34,11 @@ Operator dogfood, 2026-05-10. Sister Wives S04E05 transcode succeeded but VMAF n
    ```
    Id INT PRIMARY KEY DEFAULT 1
    VmafAutoReplaceMinThreshold NUMERIC NOT NULL DEFAULT 88
-   VmafAutoReplaceMaxThreshold NUMERIC NOT NULL DEFAULT 98
    WhenVmafUnavailable TEXT NOT NULL DEFAULT 'block' CHECK (WhenVmafUnavailable IN ('block','bypass'))
    LastUpdated TIMESTAMP DEFAULT NOW()
    CHECK (Id = 1)
-   CHECK (VmafAutoReplaceMinThreshold <= VmafAutoReplaceMaxThreshold)
    ```
+   The VMAF ceiling is not here: it is `LadderCells.VmafMax` (`policy.C10`).
    Verifiable: `\d PostTranscodeGateConfig` shows the columns and constraints; `INSERT INTO PostTranscodeGateConfig (Id) VALUES (2)` fails the single-row CHECK.
 
 7. `TranscodeAttempts` gains three columns:

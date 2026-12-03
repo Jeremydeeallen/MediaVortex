@@ -2738,11 +2738,6 @@
       "is_generated": "NEVER",
       "is_nullable": "NO"
     },
-    "vmafautoreplacemaxthreshold": {
-      "data_type": "numeric",
-      "is_generated": "NEVER",
-      "is_nullable": "NO"
-    },
     "vmafautoreplaceminthreshold": {
       "data_type": "numeric",
       "is_generated": "NEVER",
@@ -3103,11 +3098,6 @@
     },
     "usenvidiahardware": {
       "data_type": "bigint",
-      "is_generated": "NEVER",
-      "is_nullable": "YES"
-    },
-    "vmafmax": {
-      "data_type": "numeric",
       "is_generated": "NEVER",
       "is_nullable": "YES"
     },
