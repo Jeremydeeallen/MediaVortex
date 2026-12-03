@@ -7,22 +7,10 @@ from Features.Activity.Models.ActiveJobRow import ActiveJobRow
 from Features.Activity.Models.WorkerTile import WorkerTile
 from Features.Activity.Models.DashboardSnapshot import DashboardSnapshot
 from Features.Activity.Services.ProgressSmoothingService import ProgressSmoothingService
-
-
-# see activity.C2 -- bytes freed (source minus projected output): positive = space saved, negative only if the output is projected larger; no target kbps (Remux / AudioFix) -> None
-def _EstimateSavings(SourceSizeBytes, SourceVideoKbps, TargetVideoKbps):
-    if not SourceSizeBytes or not SourceVideoKbps or not TargetVideoKbps:
-        return None
-    try:
-        SrcBytes = int(SourceSizeBytes)
-        SrcKbps = float(SourceVideoKbps)
-        TgtKbps = float(TargetVideoKbps)
-    except (TypeError, ValueError):
-        return None
-    if SrcKbps <= 0:
-        return None
-    TargetBytes = int(SrcBytes * (TgtKbps / SrcKbps))
-    return SrcBytes - TargetBytes
+from Features.Policy.ContentClassResolver import ContentClassResolver
+from Features.Policy.SavingsEstimate import EstimateSavings
+from Features.Policy.TierLadderRepository import TierLadderRepository
+from Features.TranscodeJob.Emit.Plan import PlanFactory
 
 
 # directive: activity-dashboard-solid | # see activity-dashboard-solid.C1
@@ -247,6 +235,19 @@ class DashboardSnapshotService:
             ))
         return Tiles
 
+    # see policy.S9 -- the attempt's profile, the file's class and source resolution: the same encode row admission uses; only a re-encoded video has a target rate
+    def _EstimatedSavingsBytes(self, R) -> Optional[int]:
+        if PlanFactory().FromProcessingMode(R.get('ProcessingMode')).VideoOp != 'Reencode':
+            return None
+        ContentClass = ContentClassResolver(self.Db).Resolve(R.get('StorageRootId'), R.get('MediaFileId'))
+        if ContentClass is None or not R.get('ProfileName') or not R.get('SourceResolutionCategory'):
+            return None
+        Encode = TierLadderRepository(self.Db).GetEncodeRow(R['ProfileName'], ContentClass, R['SourceResolutionCategory'])
+        if Encode is None:
+            return None
+        Estimate = EstimateSavings(R.get('FileSize'), R.get('DurationMinutes'), Encode.TargetKbps, R.get('AudioBitrateKbps'))
+        return None if Estimate is None else Estimate.SavedBytes
+
     # directive: worker-runtime-state | # see activity.S4
     def _BuildActiveJobs(self) -> List[ActiveJobRow]:
         """ActiveJobs joined via MediaFileId to latest in-flight TranscodeAttempt + TranscodeProgress."""
@@ -256,10 +257,9 @@ class DashboardSnapshotService:
             "lta.Id AS AttemptId, lta.ProfileName, "
             "tp.ProgressPercent, tp.CurrentFrame, tp.TotalFrames, tp.CurrentSpeed, tp.LastProgressUpdate, tp.CurrentPhase, "
             "mf.ResolutionCategory AS SourceResolutionCategory, mf.Codec AS SourceCodec, "
-            "mf.VideoBitrateKbps AS SourceVideoKbps, "
+            "mf.StorageRootId, mf.FileSize, mf.DurationMinutes, mf.AudioBitrateKbps, "
             "COALESCE(NULLIF(pt.TranscodeDownTo,''), p.TargetResolutionCategory) AS TargetResolutionCategory, "
-            "p.Codec AS TargetCodec, "
-            "COALESCE(pt.TargetKbps, p.TargetVideoKbps) AS TargetVideoKbps "
+            "p.Codec AS TargetCodec "
             "FROM ActiveJobs aj "
             "LEFT JOIN TranscodeQueue tq ON tq.Id = aj.QueueId "
             "LEFT JOIN LATERAL ("
@@ -271,7 +271,7 @@ class DashboardSnapshotService:
             "LEFT JOIN MediaFiles mf ON mf.Id = tq.MediaFileId "
             "LEFT JOIN Profiles p ON p.ProfileName = lta.ProfileName "
             "LEFT JOIN LATERAL ("
-            "  SELECT TranscodeDownTo, TargetKbps FROM ProfileThresholds "
+            "  SELECT TranscodeDownTo FROM ProfileThresholds "
             "  WHERE ProfileId = p.Id AND Resolution = mf.ResolutionCategory "
             "  ORDER BY (ContentClass = p.ContentClass) DESC, Id ASC LIMIT 1"
             ") pt ON TRUE "
@@ -286,9 +286,7 @@ class DashboardSnapshotService:
             AttemptId = int(RawAttemptId)
             Fps, Speed, Eta = self.Smoother.SmoothForAttempt(AttemptId)
             IsStale = (Fps is None)
-            SizeBytes = R.get('SizeBytes')
-            TargetKbps = R.get('TargetVideoKbps')
-            EstSavings = _EstimateSavings(SizeBytes, R.get('SourceVideoKbps'), TargetKbps)
+            EstSavings = self._EstimatedSavingsBytes(R)
             ClaimedAt = R.get('StartedAt')
             ElapsedStr = None
             if ClaimedAt is not None:

@@ -94,7 +94,6 @@ This section locks the Profiles vertical's public surface. Other verticals inter
 |---|---|---|
 | `MediaFiles.{Id, FilePath, ResolutionCategory, AssignedProfile}` | `EffectiveProfileResolver.Resolve` (enqueue + admission + UI paths) | FileScanning + MediaProbe |
 | `RootFolders.{Id, FolderPath}` | `ProfileController.assign_profile_to_root_folder` | FileScanning |
-| `CrfBitrateEstimates.*` | `EffectiveProfileResolver` (CRF strategy) | Optional sub-component for CRF profiles |
 
 ### Stable function entry points (cross-vertical callers)
 

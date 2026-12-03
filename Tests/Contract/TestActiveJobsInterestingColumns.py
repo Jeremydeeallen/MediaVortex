@@ -1,27 +1,10 @@
 import unittest
 
-from Features.Activity.Services.DashboardSnapshotService import _EstimateSavings, DashboardSnapshotService
+from Features.Activity.Services.DashboardSnapshotService import DashboardSnapshotService
 
 
 # directive: worker-runtime-state | # see activity.C2
 class TestActiveJobsInterestingColumns(unittest.TestCase):
-
-    # directive: worker-runtime-state | # see activity.C2
-    def test_estimate_savings_shrink_is_positive(self):
-        self.assertEqual(_EstimateSavings(1_000_000_000, 5000, 2500), 500_000_000)
-
-    # see activity.C2
-    def test_estimate_savings_growth_is_negative(self):
-        self.assertEqual(_EstimateSavings(1_000_000_000, 2500, 5000), -1_000_000_000)
-
-    # directive: worker-runtime-state | # see activity.C2
-    def test_estimate_savings_no_target_kbps_returns_none(self):
-        self.assertIsNone(_EstimateSavings(1_000_000_000, 5000, None))
-
-    # directive: worker-runtime-state | # see activity.C2
-    def test_estimate_savings_missing_inputs_returns_none(self):
-        self.assertIsNone(_EstimateSavings(0, 5000, 2500))
-        self.assertIsNone(_EstimateSavings(1_000_000_000, None, 2500))
 
     # directive: worker-runtime-state | # see activity.C5
     def test_snapshot_payload_carries_interesting_fields(self):

@@ -468,13 +468,13 @@ class FileScanningRepository(BaseRepository):
 
     # directive: path-schema-migration | # see path.S8
     def GetTranscodeCandidatesByRootFolder(self, RootFolderPath: str, Page: int = 1, PageSize: int = 25,
-                                            Search: str = '', SortColumn: str = 'EstimatedSavingsMB',
+                                            Search: str = '', SortColumn: str = 'HistoricalShrinkForecastMB',
                                             SortOrder: str = 'DESC') -> Dict[str, Any]:
         """Subfolders with untranscoded files; operates on typed pair (StorageRootId, RelativePath)."""
         valid_sort = {'SubfolderName': 'SubfolderName', 'TotalSizeMB': 'TotalSizeMB',
-                      'FileCount': 'FileCount', 'EstimatedSavingsMB': 'EstimatedSavingsMB',
+                      'FileCount': 'FileCount', 'HistoricalShrinkForecastMB': 'HistoricalShrinkForecastMB',
                       'AvgBitrateKbps': 'AvgBitrateKbps'}
-        sort_col = valid_sort.get(SortColumn, 'EstimatedSavingsMB')
+        sort_col = valid_sort.get(SortColumn, 'HistoricalShrinkForecastMB')
         order = 'DESC' if SortOrder.upper() == 'DESC' else 'ASC'
 
         Sid, RelRoot = LookupTypedPair(RootFolderPath)
@@ -546,7 +546,7 @@ class FileScanningRepository(BaseRepository):
             offset = (Page - 1) * PageSize
             all_rows = self.ExecuteQuery(paginated_query, tuple(cte_params + search_params + [PageSize, offset]))
         else:
-            # EstimatedSavingsMB is computed in Python; fetch all and sort/paginate below.
+            # HistoricalShrinkForecastMB is computed in Python; fetch all and sort/paginate below.
             all_rows = self.ExecuteQuery(data_query, tuple(cte_params + search_params))
 
         subfolders = []
@@ -554,7 +554,7 @@ class FileScanningRepository(BaseRepository):
             file_details_str = row['filedetails'] or ''
             codec_breakdown = {}
             resolution_breakdown = {}
-            estimated_savings_mb = 0.0
+            forecast_mb = 0.0
 
             if file_details_str:
                 for entry in file_details_str.split('|'):
@@ -570,7 +570,7 @@ class FileScanningRepository(BaseRepository):
                         rate = reduction_rates.get((codec, res_cat))
                         if rate is None:
                             rate = reduction_rates.get((codec, 'unknown'), global_avg)
-                        estimated_savings_mb += size_mb * (rate / 100.0)
+                        forecast_mb += size_mb * (rate / 100.0)
 
             subfolders.append({
                 'SubfolderName': row['subfoldername'],
@@ -580,13 +580,13 @@ class FileScanningRepository(BaseRepository):
                 'AvgBitrateKbps': int(row['avgbitratekbps']) if row['avgbitratekbps'] else 0,
                 'CodecBreakdown': codec_breakdown,
                 'ResolutionBreakdown': resolution_breakdown,
-                'EstimatedSavingsMB': round(estimated_savings_mb, 2)
+                'HistoricalShrinkForecastMB': round(forecast_mb, 2)
             })
 
-        # If sorting by EstimatedSavingsMB, sort and paginate in Python
-        if sort_col == 'EstimatedSavingsMB':
+        # If sorting by HistoricalShrinkForecastMB, sort and paginate in Python
+        if sort_col == 'HistoricalShrinkForecastMB':
             reverse = (order == 'DESC')
-            subfolders.sort(key=lambda x: x['EstimatedSavingsMB'], reverse=reverse)
+            subfolders.sort(key=lambda x: x['HistoricalShrinkForecastMB'], reverse=reverse)
             offset = (Page - 1) * PageSize
             subfolders = subfolders[offset:offset + PageSize]
 

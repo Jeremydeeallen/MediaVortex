@@ -423,7 +423,7 @@
                         </tr>
                         <tr>
                             <th>When savings can't be estimated
-                                <br><small class="text-muted">No history/CRF data for this codec+resolution+CRF combo</small>
+                                <br><small class="text-muted">A file missing its size, duration, audio bitrate or target bitrate</small>
                             </th>
                             <td>
                                 <select id="MissingEstimatePolicy" class="form-select form-select-sm" style="max-width: 340px;">
@@ -435,23 +435,6 @@
                         <tr>
                             <th></th>
                             <td><button class="btn btn-sm btn-primary" onclick="SaveQueueAdmissionConfig()">Save threshold</button></td>
-                        </tr>
-                        <tr>
-                            <th>CRF &rarr; kbps lookup table
-                                <br><small class="text-muted">Used to estimate output size for CRF-only profiles. Seeded from observed history; editable.</small>
-                            </th>
-                            <td>
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-striped" id="CrfEstimatesTable">
-                                        <thead>
-                                            <tr><th>Codec</th><th>Resolution</th><th>CRF</th><th>Est. kbps</th><th>Source</th><th>Updated</th></tr>
-                                        </thead>
-                                        <tbody id="CrfEstimatesTableBody">
-                                            <tr><td colspan="6" class="text-center text-muted small">Loading...</td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </td>
                         </tr>
                         <tr>
                             <th>Acceptable codecs and containers
@@ -2294,51 +2277,6 @@ function SaveQueueAdmissionConfig() {
     }).fail(function(X) { alert('Save failed: ' + X.responseText); });
 }
 
-function LoadCrfBitrateEstimates() {
-    $.get('/api/SystemSettings/CrfBitrateEstimates').done(function(R) {
-        var Tbody = $('#CrfEstimatesTableBody').empty();
-        if (!R.Success || !R.Estimates || R.Estimates.length === 0) {
-            Tbody.append('<tr><td colspan="6" class="text-center text-muted">No estimates yet. Run a few transcodes to seed from history.</td></tr>');
-            return;
-        }
-        R.Estimates.forEach(function(E) {
-            var Last = E.LastUpdated ? E.LastUpdated.substring(0, 19).replace('T', ' ') : '';
-            Tbody.append(
-                '<tr data-codec="' + E.Codec + '" data-resolution="' + E.Resolution + '" data-crf="' + E.Crf + '">' +
-                '<td>' + E.Codec + '</td>' +
-                '<td>' + E.Resolution + '</td>' +
-                '<td>' + E.Crf + '</td>' +
-                '<td><input type="number" class="form-control form-control-sm crf-kbps-input" value="' + E.EstimatedKbps + '" min="1" style="max-width: 120px;" onchange="SaveCrfEstimateRow(this)"></td>' +
-                '<td><span class="badge bg-secondary">' + (E.Source || '') + '</span></td>' +
-                '<td>' + Last + '</td>' +
-                '</tr>'
-            );
-        });
-    });
-}
-
-function SaveCrfEstimateRow(InputEl) {
-    var Tr = $(InputEl).closest('tr');
-    var Body = {
-        Codec: Tr.data('codec'),
-        Resolution: Tr.data('resolution'),
-        Crf: parseInt(Tr.data('crf')),
-        EstimatedKbps: parseInt($(InputEl).val())
-    };
-    $.ajax({
-        url: '/api/SystemSettings/CrfBitrateEstimates',
-        method: 'PUT',
-        contentType: 'application/json',
-        data: JSON.stringify(Body)
-    }).done(function(R) {
-        if (R.Success) {
-            Tr.find('.badge').removeClass('bg-secondary').addClass('bg-success').text('OperatorOverride');
-        } else {
-            alert('Save failed: ' + (R.Error || 'unknown'));
-        }
-    }).fail(function(X) { alert('Save failed: ' + X.responseText); });
-}
-
 function LoadCodecCompatibility() {
     $.get('/api/SystemSettings/CodecCompatibility').done(function(R) {
         if (!R.Success) return;
@@ -2794,7 +2732,6 @@ $(function() {
     LoadDisplayTimezone();
     $('#QueueTuningSection').on('shown.bs.collapse', function() {
         LoadQueueAdmissionConfig();
-        LoadCrfBitrateEstimates();
         LoadCodecCompatibility();
     });
     $('#PostTranscodeSection').on('shown.bs.collapse', function() {

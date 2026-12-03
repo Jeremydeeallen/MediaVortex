@@ -41,6 +41,8 @@ C9. **Compliance unchanged for TV and Movies.** The counts of `VideoCompliant` /
 
 C10. **The VMAF ceiling belongs to the ladder cell.** An encode is judged against the ceiling of the ladder cell it was encoded for (the attempt's tier, the file's content class, source resolution and frame-rate class): a mean VMAF above it rejects as `VmafAboveMax`, a blank ceiling never rejects, and there is no global ceiling. Seeded 2026-12-03: 2160p source cells 99, every other cell 96. A file with no cell for the attempt fails loud and the attempt stays `Pending`. Edited on `/settings` Transcoding card, "VMAF ceiling" grid. Verify: a 2160p `standard` encode scoring 97 replaces; the same score on a 1080p cell rejects; `SELECT SourceResolution, VmafMax, COUNT(*) FROM LadderCells GROUP BY 1, 2`.
 
+C11. **One estimate of the space a Transcode frees.** Projected output = (target video kbps + the source's audio kbps, since a Transcode copies audio) x duration; Estimated Savings = source bytes minus projected output, positive when space is freed. Queue admission (the minimum-savings gate), queue priority and the `/Activity` Savings column all take it from `Features/Policy/SavingsEstimate.EstimateSavings` with the target kbps from the same encode-row lookup, so one file shows one number everywhere; a missing input is no estimate, never a default. The `/FileScanning` folder figure is a different concept, the "Historical shrink forecast". Verify: `Tests/Contract/TestSavingsEstimateOwner.py` (formula + no second implementation in the tree); for an in-flight Transcode, `/api/Activity/Snapshot` `EstimatedSavingsBytes` equals `EstimateSavings(...)` for the same file and profile.
+
 ## Seams
 
 | ID | Seam | Producer | Wire shape | Consumer expects | Verification |
@@ -51,6 +53,9 @@ C10. **The VMAF ceiling belongs to the ladder cell.** An encode is judged agains
 | S4 | Resolver -> decider | `DispositionDispatcher` | `AttemptFacts` + `Target` | `PostTranscodeDispositionDecider.Decide` pure; table in `transcode.flow.md` ST7 | `TestPostTranscodeDisposition` table-driven |
 | S5 | GUI -> policy tables | `/settings` and `/Work` controls (W2-W6) | JSON per route; one column family per control | repository UPSERT then `RecomputeForFiles` of affected files | round trip per type-distinct field (int, bool, numeric, text, NULL) on the farm server |
 | S6 | Requeue -> override | `DispositionDispatcher` on `Requeue` | `TargetOverrides(file, Key=MediaFileId, QualityTier=Tier+1, SetBy='requeue:<AttemptId>')` | next `Resolve` returns the higher tier; `TierOrigin='file_override'` | `TestPostTranscodeDisposition` requeue case + one fleet smoke |
+| S7 | Admission -> savings | `QueueManagementBusinessService.EvaluateQueueAdmission` | `EstimateSavings(MediaFiles.FileSize, MediaFiles.DurationMinutes, TierLadderRepository.GetEncodeRow(profile, file class, source res).TargetKbps, MediaFiles.AudioBitrateKbps)` | `SavingsEstimate.SavedMb` vs `QueueAdmissionConfig.MinTranscodeSavingsMB`; `None` -> `MissingEstimatePolicy` | `TestSavingsEstimateOwner`; before/after admission over Pending rows |
+| S8 | Priority -> savings | `QueueManagementBusinessService.CalculatePriority` | same four inputs | `SavedMb` (floored at 0) drives the log score; `None` keeps the ranking fallback | `TestSavingsEstimateOwner` |
+| S9 | Activity -> savings | `DashboardSnapshotService._BuildActiveJobs` (in-flight Transcode attempt) | same four inputs, profile = the attempt's `ProfileName` | `ActiveJobRow.EstimatedSavingsBytes = SavedBytes`, `None` when no estimate; Remux / AudioFix not estimated | `/api/Activity/Snapshot` equals `EstimateSavings(...)` for the same file |
 
 ## Status
 

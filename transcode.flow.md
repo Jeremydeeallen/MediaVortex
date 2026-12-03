@@ -214,7 +214,7 @@ See `Features/TranscodeQueue/priority-materialization.feature.md` for criteria.
 
 Replaces the legacy "source must be strictly greater than target resolution" filter. The evaluator takes `Target` and returns `(admit, reason)` per file. Block reasons: `Upscale` (source resolution below `Target.TargetResolution`), `MarginalSavings`, `Undecided:<input>`.
 
-Estimated target size: `target_mb = ((Target.TargetKbps + default audio track kbps) * duration_min * 60) / (8 * 1024)`, the same formula as `CalculatePriority`. Every `Target` carries a kbps, so there is no estimate-missing branch.
+Estimated savings: `Features/Policy/SavingsEstimate.EstimateSavings` (`policy.feature.md` C11), the one estimate shared with queue priority and `/Activity`: source bytes minus (target video kbps + the source's audio kbps, since a Transcode copies audio) x duration. A file missing an input follows `MissingEstimatePolicy`.
 
 Configuration knobs (data-driven, all in **dedicated normalized tables -- not the legacy SystemSettings KV store**, all GUI-editable on the `/settings` page in the "Queue Tuning" card):
 
@@ -222,7 +222,6 @@ Configuration knobs (data-driven, all in **dedicated normalized tables -- not th
 |---|---|---|
 | Threshold | `QueueAdmissionConfig.MinTranscodeSavingsMB` (single-row config, `Id=1` CHECK) | 150 |
 | Missing-estimate policy | `QueueAdmissionConfig.MissingEstimatePolicy` | `'admit'` (fail-open) |
-| CRF -> bitrate estimates | `CrfBitrateEstimates` table, columns `(Id, Codec, Resolution, Crf, EstimatedKbps, LastUpdated, Source)` | seeded from `TranscodeAttempts` history on migration |
 
 Both tables are read fresh per call (no caching, per the standing rule against cached DB-backed settings -- see `memory/feedback_no_cached_db_settings.md`).
 

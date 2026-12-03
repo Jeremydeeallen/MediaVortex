@@ -45,7 +45,7 @@ AllMediaFileIds = [Item.get('MediaFileId') for Item in Items if Item.get('MediaF
 t0 = time.time()
 # directive: compliance-solid-refactor | # see compliance-solid-refactor.C15
 Rows = DB.ExecuteQuery(
-    "SELECT Id, StorageRootId, RelativePath, FileName, SizeMB, DurationMinutes, AssignedProfile, Resolution "
+    "SELECT Id, StorageRootId, RelativePath, FileName, SizeMB, FileSize, DurationMinutes, AudioBitrateKbps, AssignedProfile, Resolution "
     "FROM MediaFiles WHERE Id IN %s",
     (tuple(AllMediaFileIds),)
 )
@@ -79,8 +79,8 @@ for Item in Items:
     else:
         Directory = ""
     from Core.Models.MediaFileModel import MediaFileModel
-    MfModel = MediaFileModel(Id=Mf['Id'], StorageRootId=_MfSid, RelativePath=_MfRel, FileName=Mf['FileName'], SizeMB=Mf['SizeMB'] or 0.0, DurationMinutes=Mf.get('DurationMinutes'), Resolution=Mf.get('Resolution'), AssignedProfile=Mf.get('AssignedProfile'))
-    Priority = Svc.CalculatePriority(MfModel, None, None)
+    MfModel = MediaFileModel(Id=Mf['Id'], StorageRootId=_MfSid, RelativePath=_MfRel, FileName=Mf['FileName'], SizeMB=Mf['SizeMB'] or 0.0, FileSize=Mf.get('FileSize'), DurationMinutes=Mf.get('DurationMinutes'), AudioBitrateKbps=Mf.get('AudioBitrateKbps'), Resolution=Mf.get('Resolution'), AssignedProfile=Mf.get('AssignedProfile'))
+    Priority = Svc.CalculatePriority(MfModel, None)
     QI = TranscodeQueueModel(
         StorageRootId=_MfSid, RelativePath=_MfRel,
         FileName=FileName, Directory=Directory,

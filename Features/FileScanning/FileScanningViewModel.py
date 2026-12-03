@@ -515,9 +515,9 @@ class FileScanningViewModel:
 
 
     def GetTranscodeCandidatesPaginated(self, RootFolderPath: str, Page: int = 1, PageSize: int = 25,
-                                         Search: str = '', SortColumn: str = 'EstimatedSavingsMB',
+                                         Search: str = '', SortColumn: str = 'HistoricalShrinkForecastMB',
                                          SortOrder: str = 'DESC') -> Dict[str, Any]:
-        """Get transcode candidate subfolders ranked by estimated savings."""
+        """Get transcode candidate subfolders ranked by historical shrink forecast."""
         try:
             result = self.BusinessService.Repository.GetTranscodeCandidatesByRootFolder(
                 RootFolderPath, Page, PageSize, Search, SortColumn, SortOrder
@@ -531,11 +531,11 @@ class FileScanningViewModel:
                 else:
                     subfolder['TotalSizeDisplay'] = f"{size_mb:.2f} MB"
 
-                savings_mb = subfolder['EstimatedSavingsMB']
-                if savings_mb >= 1024:
-                    subfolder['EstimatedSavingsDisplay'] = f"~{savings_mb / 1024:.1f} GB"
+                forecast_mb = subfolder['HistoricalShrinkForecastMB']
+                if forecast_mb >= 1024:
+                    subfolder['HistoricalShrinkForecastDisplay'] = f"~{forecast_mb / 1024:.1f} GB"
                 else:
-                    subfolder['EstimatedSavingsDisplay'] = f"~{savings_mb:.0f} MB"
+                    subfolder['HistoricalShrinkForecastDisplay'] = f"~{forecast_mb:.0f} MB"
 
                 bitrate = subfolder.get('AvgBitrateKbps', 0)
                 if bitrate >= 1000:

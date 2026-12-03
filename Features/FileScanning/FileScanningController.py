@@ -550,7 +550,7 @@ class FileScanningController:
 
         @self.Blueprint.route('/TranscodeCandidates', methods=['GET'])
         def GetTranscodeCandidates():
-            """Get transcode candidate subfolders ranked by estimated savings."""
+            """Get transcode candidate subfolders ranked by historical shrink forecast."""
             try:
                 rootFolderPath = request.args.get('RootFolderPath', '')
                 if not rootFolderPath:
@@ -563,7 +563,7 @@ class FileScanningController:
                 page = int(request.args.get('Page', 1))
                 pageSize = int(request.args.get('PageSize', 25))
                 search = request.args.get('Search', '')
-                sortColumn = request.args.get('SortColumn', 'EstimatedSavingsMB')
+                sortColumn = request.args.get('SortColumn', 'HistoricalShrinkForecastMB')
                 sortOrder = request.args.get('SortOrder', 'DESC')
 
                 result = self.ViewModel.GetTranscodeCandidatesPaginated(

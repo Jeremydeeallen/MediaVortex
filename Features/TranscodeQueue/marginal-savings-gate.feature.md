@@ -30,19 +30,11 @@ Operator dogfood (2026-05-10). Operator wanted to use `AV1 P4 FG6 >720p` to comp
 
 ### B. Estimation strategy
 
-5. When the matching `ProfileThresholds.VideoBitrateKbps` is **non-zero**, the savings estimate uses the bitrate formula `target_size_mb = ((video_kbps + audio_kbps) * duration_min * 60) / (8 * 1024)` (already documented in `queue-priority.feature.md`). Verifiable: a file with known size and duration assigned to a fixed-bitrate profile gets a queue row when its `SizeMB - target_size_mb >= MinTranscodeSavingsMB`.
-
-6. When the matching `ProfileThresholds.VideoBitrateKbps` is **zero** (CRF-only profile), the savings estimate looks up the expected average bitrate from the new `CrfBitrateEstimates` table keyed on `(Codec, TargetResolution, CRF)`. Verifiable: a CRF-25 `libsvtav1 >720p` profile applied to a 720p source produces a queue row only when `SizeMB - (estimated_kbps_from_table * duration_min * 60 / (8 * 1024)) >= MinTranscodeSavingsMB`.
-
-7. When **no `CrfBitrateEstimates` row** matches `(Codec, Resolution, CRF)` and the profile is CRF-only, the gate **fails open** (admits the file) and logs a `WARNING` naming the missing key. The operator-tunable estimate table must not silently turn into a hard block when a row is missing. Verifiable: insert a queue-population request that targets a CRF/codec combination not present in `CrfBitrateEstimates`, observe the file admitted with a single `MissingCrfBitrateEstimate` warning per missing key per populate run.
+5. The savings estimate is the single one in `policy.feature.md` C11 (`Features/Policy/SavingsEstimate.EstimateSavings`): source bytes minus (encode-row target kbps + the source's audio kbps) x duration. A file with no estimate (missing size, duration, audio kbps or target kbps) follows `MissingEstimatePolicy`. Verifiable: a file with known size and duration gets a queue row when `EstimateSavings(...).SavedMb >= MinTranscodeSavingsMB`, and is blocked `MarginalSavings` otherwise.
 
 ### C. Database schema (data-driven configuration -- no SystemSettings KV)
 
-8. A new table `CrfBitrateEstimates` exists with columns `Id BIGSERIAL PRIMARY KEY, Codec TEXT NOT NULL, Resolution TEXT NOT NULL, Crf INTEGER NOT NULL, EstimatedKbps INTEGER NOT NULL, LastUpdated TIMESTAMP DEFAULT NOW(), Source TEXT` and a `UNIQUE(Codec, Resolution, Crf)` constraint. The `Source` column records whether the row was seeded by migration, recomputed from observed transcodes, or set by an operator. Verifiable: `\d CrfBitrateEstimates` shows the columns and constraint.
-
 9. A new table `QueueAdmissionConfig` exists as a single-row scalar-config table with properly-typed columns: `Id INT PRIMARY KEY DEFAULT 1, MinTranscodeSavingsMB INT NOT NULL DEFAULT 150, MissingEstimatePolicy TEXT NOT NULL DEFAULT 'admit', LastUpdated TIMESTAMP DEFAULT NOW(), CHECK (Id = 1)`. The `Id=1` check enforces single-row semantics; future scalar gate knobs are added as new columns rather than new rows. **The threshold is NOT stored in the legacy `SystemSettings` key-value table** -- this feature uses dedicated normalized tables. Verifiable: `\d QueueAdmissionConfig` shows the typed columns; `INSERT INTO QueueAdmissionConfig (Id, MinTranscodeSavingsMB) VALUES (2, 100)` fails the CHECK constraint.
-
-10. Initial `CrfBitrateEstimates` seed rows are populated from observed `TranscodeAttempts` history: for each `(Codec, TargetResolution, CRF)` triple with at least 10 successful transcodes in `TranscodeAttempts`, the seed row's `EstimatedKbps` equals `AVG((NewSizeBytes * 8 / 1024) / (DurationMinutes * 60))` rounded to integer. Verifiable: query `SELECT Codec, Resolution, Crf, EstimatedKbps, Source FROM CrfBitrateEstimates WHERE Source='HistoricalSeed' ORDER BY Resolution, Crf` after migration; row count matches the distinct triples in the source query.
 
 11. A new table `CodecCompatibility` exists with columns `Id BIGSERIAL PRIMARY KEY, Kind TEXT NOT NULL, Name TEXT NOT NULL, IsAcceptable BOOLEAN NOT NULL DEFAULT true, Description TEXT, LastUpdated TIMESTAMP DEFAULT NOW(), Source TEXT` and a `UNIQUE(Kind, Name)` constraint. `Kind` is one of `('VideoCodec', 'AudioCodecMp4', 'Container')`. This replaces the hardcoded `COMPATIBLE_CONTAINERS`, `ACCEPTABLE_VIDEO_CODECS`, `MP4_COMPATIBLE_AUDIO_CODECS` class constants. Verifiable: `\d CodecCompatibility` shows the schema; the table has at least the seeded rows for the three Kinds.
 
@@ -50,9 +42,7 @@ Operator dogfood (2026-05-10). Operator wanted to use `AV1 P4 FG6 >720p` to comp
 
 ### D. GUI display (single "Queue Tuning" card on /settings)
 
-13. The `/settings` page contains a "Queue Tuning" card. Inside the card, the `CrfBitrateEstimates` rows are listed in an inline editable table with columns `Codec`, `Resolution`, `CRF`, `Estimated kbps`, `Source`, `Last updated`. Each row is editable; saving an edit updates the DB and stamps `Source='OperatorOverride'`. Verifiable: change a value via the UI, refresh the page, observe the new value persisted with `Source='OperatorOverride'`.
-
-14. The same "Queue Tuning" card exposes `MinTranscodeSavingsMB` and `MissingEstimatePolicy` as editable controls bound to the single `QueueAdmissionConfig` row. Saving an edit updates the table and is read fresh by the next queue-population call. Verifiable: change the threshold via the UI, observe the next populate call use the new value.
+14. The "Queue Tuning" card on `/settings` exposes `MinTranscodeSavingsMB` and `MissingEstimatePolicy` as editable controls bound to the single `QueueAdmissionConfig` row. Saving an edit updates the table and is read fresh by the next queue-population call. Verifiable: change the threshold via the UI, observe the next populate call use the new value.
 
 15. The same "Queue Tuning" card displays the three `CodecCompatibility` lists (Containers, Video codecs, Audio codecs for MP4) as editable toggles per row plus an "Add new" affordance. Saving an edit updates the table and stamps `Source='OperatorOverride'`. Verifiable: toggle `mp4` to `IsAcceptable=false`, refresh, run populate, observe MP4-source files routed to `Mode='Transcode'` (because container compatibility now fails) instead of `Mode='Remux'`.
 
@@ -72,24 +62,20 @@ Operator dogfood (2026-05-10). Operator wanted to use `AV1 P4 FG6 >720p` to comp
 - [x] 4. Update `transcode.flow.md` Stage 4 to describe the new gate
 - [x] 5. Operator approval of criteria 1-16
 - [x] 6. SQL migration `Scripts/SQLScripts/AddQueueAdmissionTables.py` (criteria 8, 9, 10, 11, 12) -- THREE tables created; QueueAdmissionConfig.Id=1 seeded; CodecCompatibility seeded with 10 rows from current class constants; CrfBitrateEstimates seeded with 8 rows from observed history (after fixing a duplicate-row bug in the seed query where MediaFilesArchive snapshots multiplied the join).
-- [x] 7. Repository helpers: `CrfBitrateEstimateRepository.GetEstimatedKbps`, `QueueAdmissionConfigRepository.Get`, `CodecCompatibilityRepository.GetAcceptableSet`. Read-fresh per call, no cache.
-- [x] 8. Helper `EstimateTargetSizeMB(MediaFile, ProfileSettings)` -- bitrate-mode formula when VideoBitrateKbps>0; CrfBitrateEstimates lookup otherwise; (None, True) when key missing.
+- [x] 7. Repository helpers: `QueueAdmissionConfigRepository.Get`, `CodecCompatibilityRepository.GetAcceptableSet`. Read-fresh per call, no cache.
+- [x] 8. Savings estimate: `Features/Policy/SavingsEstimate.EstimateSavings` (`policy.feature.md` C11, shared with queue priority and `/Activity`); `None` when an input is missing.
 - [x] 9. `EvaluateQueueAdmission(MediaFile, ProfileSettings, AdmissionConfig=None) -> (bool, str)` plus `EvaluateQueueAdmissionForProfile(MediaFile, ProfileName)` convenience wrapper. Block reasons: `Upscale`, `MarginalSavings`, `MissingProfile`, `MissingEstimate`. `ShouldSkipDueToResolution` removed.
 - [x] 10. Class constants `COMPATIBLE_CONTAINERS`, `ACCEPTABLE_VIDEO_CODECS`, `MP4_COMPATIBLE_AUDIO_CODECS`, `MIN_SAVINGS_MB` deleted.
 - [x] 11. No DatabaseManager calls inside the new gate code (gate only uses the three new repositories + ResolutionService). The wider DatabaseManager-cleanup is deferred per the memory/KNOWN-ISSUES.md backlog entry.
 - [x] 12. Wired into the four queue-admission paths: `PopulateQueueFromMediaFiles` (full populate), `GetMediaFilesByFolderWithResolutionFilterUsingAssignedProfiles` (folder), `EvaluateThresholdCriteria` (legacy single-file), `AddJobToQueue` (manual; `ForceAdd=True` still bypasses).
 - [x] 13. Rolled-up `INFO` summary log line at end of each populate run: `"Marginal-savings gate: <admit> admitted, <block> blocked (Marginal: N, Upscale: N, MissingEstimate: N, MissingProfile: N)"`.
-- [x] 14. "Queue Tuning" card on `/settings` page: scalar controls for `MinTranscodeSavingsMB` + `MissingEstimatePolicy`; inline table editor for `CrfBitrateEstimates`; toggleable lists for `CodecCompatibility`. Six new endpoints under `/api/SystemSettings/{QueueAdmissionConfig,CrfBitrateEstimates,CodecCompatibility}` (GET + PUT each).
+- [x] 14. "Queue Tuning" card on `/settings` page: scalar controls for `MinTranscodeSavingsMB` + `MissingEstimatePolicy`; toggleable lists for `CodecCompatibility`. Endpoints under `/api/SystemSettings/{QueueAdmissionConfig,CodecCompatibility}` (GET + PUT each).
 - [x] 15. Smoke test executed: Star Wars Rebels S02E16 (541 MB 720p, 22.1 min, AV1 P4 FG6 >720p profile) -- target estimated 337 MB, savings 204 MB. With threshold=150 MB the gate ADMITS; raising threshold to 500 MB via `UPDATE QueueAdmissionConfig SET MinTranscodeSavingsMB=500` flips the same file to BLOCK with reason `MarginalSavings (source=541MB target=337MB savings=204MB threshold=500MB)`. No restart between threshold changes -- config read fresh per call. Threshold restored to 150 after test.
-
-NEXT: User restarts the WebService process so the six new HTTP endpoints (`/api/SystemSettings/QueueAdmissionConfig`, `/CrfBitrateEstimates`, `/CodecCompatibility`) are available to the /settings page. Until then the gate behavior is fully live (only the editor UI is gated on restart).
 
 ## Scope
 
 ```
 Features/TranscodeQueue/QueueManagementBusinessService.py        -- new EvaluateQueueAdmission, retire ShouldSkipDueToResolution, replace class constants with repo lookups
-Features/TranscodeQueue/CrfBitrateEstimateRepository.py          -- NEW, repository for CrfBitrateEstimates
-Features/TranscodeQueue/Models/CrfBitrateEstimateModel.py        -- NEW
 Features/TranscodeQueue/QueueAdmissionConfigRepository.py        -- NEW, repository for the single-row scalar-config table
 Features/TranscodeQueue/Models/QueueAdmissionConfigModel.py      -- NEW
 Features/TranscodeQueue/CodecCompatibilityRepository.py          -- NEW, repository for the Kind/Name/IsAcceptable lookup
@@ -107,16 +93,14 @@ Features/TranscodeQueue/marginal-savings-gate.feature.md         -- this file
 | File | Role |
 |------|------|
 | `Scripts/SQLScripts/AddQueueAdmissionTables.py` | Idempotent migration: create `CrfBitrateEstimates`, `QueueAdmissionConfig`, `CodecCompatibility` tables; insert `QueueAdmissionConfig.Id=1` default row; seed `CodecCompatibility` from current class constants; compute `CrfBitrateEstimates` seed rows from observed `TranscodeAttempts` averages. |
-| `Features/TranscodeQueue/Models/CrfBitrateEstimateModel.py` | Plain dataclass. Fields: Id, Codec, Resolution, Crf, EstimatedKbps, LastUpdated, Source. |
 | `Features/TranscodeQueue/Models/QueueAdmissionConfigModel.py` | Plain dataclass. Fields: Id, MinTranscodeSavingsMB, MissingEstimatePolicy, LastUpdated. |
 | `Features/TranscodeQueue/Models/CodecCompatibilityModel.py` | Plain dataclass. Fields: Id, Kind, Name, IsAcceptable, Description, LastUpdated, Source. |
-| `Features/TranscodeQueue/CrfBitrateEstimateRepository.py` | `GetEstimatedKbps(Codec, Resolution, Crf) -> Optional[int]`, `GetAll() -> List`, `Upsert(model)`. No caching. |
 | `Features/TranscodeQueue/QueueAdmissionConfigRepository.py` | `Get() -> QueueAdmissionConfigModel`, `Update(MinTranscodeSavingsMB, MissingEstimatePolicy)`. No caching. |
 | `Features/TranscodeQueue/CodecCompatibilityRepository.py` | `GetAcceptableSet(Kind) -> set[str]`, `GetAll() -> List`, `Upsert(model)`. No caching. |
-| `Features/TranscodeQueue/QueueManagementBusinessService.py` | New `EstimateTargetSizeMB`, `EvaluateQueueAdmission`. Class constants `COMPATIBLE_CONTAINERS` / `ACCEPTABLE_VIDEO_CODECS` / `MP4_COMPATIBLE_AUDIO_CODECS` deleted. `self.DatabaseManager.<...>` calls inside the touched paths replaced with `self.Repository.<...>`. The four queue-admission entry paths consult the new evaluator. |
-| `Features/SystemSettings/SystemSettingsController.py` | New endpoints: `GET/PUT /api/QueueAdmissionConfig`, `GET /api/CrfBitrateEstimates`, `PUT /api/CrfBitrateEstimates/<id>`, `GET /api/CodecCompatibility`, `PUT /api/CodecCompatibility/<id>`. |
+| `Features/TranscodeQueue/QueueManagementBusinessService.py` | `EvaluateQueueAdmission` (savings from `Features/Policy/SavingsEstimate.EstimateSavings`). Class constants `COMPATIBLE_CONTAINERS` / `ACCEPTABLE_VIDEO_CODECS` / `MP4_COMPATIBLE_AUDIO_CODECS` deleted. `self.DatabaseManager.<...>` calls inside the touched paths replaced with `self.Repository.<...>`. The four queue-admission entry paths consult the new evaluator. |
+| `Features/SystemSettings/SystemSettingsController.py` | New endpoints: `GET/PUT /api/QueueAdmissionConfig`, `GET /api/CodecCompatibility`, `PUT /api/CodecCompatibility/<id>`. |
 | `Features/SystemSettings/SystemSettingsViewModel.py` | Editor view-model methods, stamps `Source='OperatorOverride'` on edits. |
-| `Templates/Settings.html` | New "Queue Tuning" card: scalar controls for `MinTranscodeSavingsMB` + `MissingEstimatePolicy`; inline table editor for `CrfBitrateEstimates`; toggleable lists for `CodecCompatibility`. |
+| `Templates/Settings.html` | New "Queue Tuning" card: scalar controls for `MinTranscodeSavingsMB` + `MissingEstimatePolicy`; toggleable lists for `CodecCompatibility`. |
 | `transcode.flow.md` | Stage 4 rewrite reflecting the new gate. |
 
 ## Deviation from conventions

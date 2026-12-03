@@ -7,7 +7,7 @@ from Core.Models.MediaFileModel import MediaFileModel
 from Features.Policy.Models.ProfileThresholdModel import ProfileThresholdModel
 from Features.Policy.Models.TranscodeProfileModel import TranscodeProfileModel
 from Features.TranscodeQueue.TranscodeQueueRepository import TranscodeQueueRepository
-from Features.TranscodeQueue.CrfBitrateEstimateRepository import CrfBitrateEstimateRepository
+from Features.Policy.SavingsEstimate import BytesPerMb, EstimateSavings
 from Features.TranscodeQueue.QueueAdmissionConfigRepository import QueueAdmissionConfigRepository
 from Features.TranscodeQueue.CodecCompatibilityRepository import CodecCompatibilityRepository
 from Core.Resolution.ResolutionTierRegistry import ResolutionTierRegistry
@@ -66,7 +66,6 @@ class QueueManagementBusinessService:
         self.DatabaseManager = DatabaseManager()
         self.FileManager = FileManagerService()
         # Data-driven gate config per marginal-savings-gate.feature.md; no in-memory caching.
-        self.CrfBitrateEstimateRepo = CrfBitrateEstimateRepository()
         self.QueueAdmissionConfigRepo = QueueAdmissionConfigRepository()
         self.CodecCompatibilityRepo = CodecCompatibilityRepository()
         self.ProfileRepository = ProfileRepositoryInstance or ProfileRepository()
@@ -1314,9 +1313,9 @@ class QueueManagementBusinessService:
             LoggingService.LogException("Exception creating queue item", e, "QueueManagementBusinessService", "CreateQueueItemFromMediaFile")
             return None
 
+    # see policy.S8
     def CalculatePriority(self, MediaFile: MediaFileModel,
                           TargetVideoKbps: Optional[int] = None,
-                          TargetAudioKbps: Optional[int] = None,
                           SuppressFallbackWarning: bool = False) -> int:
         """Impact-based score in [1, 194] for MediaFiles.PriorityScore consumers (SmartPopulate helpers, backfill); NOT consulted on the claim path -- see queue-priority.feature.md."""
         try:
@@ -1327,30 +1326,16 @@ class QueueManagementBusinessService:
                 # NULL or 0 size: no meaningful estimate, lowest non-zero priority.
                 return 1
 
-            durationMinutes = MediaFile.DurationMinutes or 0
-
-            if (TargetVideoKbps is not None and TargetAudioKbps is not None
-                    and durationMinutes > 0):
-                # Profile-target path -- deterministic from configured profile bitrate.
-                # target_size_mb = total_kbps * seconds / (8 bits/byte * 1024 KB/MB)
-                targetSizeMB = ((TargetVideoKbps + TargetAudioKbps)
-                                * durationMinutes * 60.0) / (8 * 1024)
-                estimatedSavingsMB = max(0, sizeMB - targetSizeMB)
+            Estimate = EstimateSavings(MediaFile.FileSize, MediaFile.DurationMinutes, TargetVideoKbps, MediaFile.AudioBitrateKbps)
+            if Estimate is not None:
+                estimatedSavingsMB = max(0, Estimate.SavedMb)
             else:
-                # Fallback path. Loud-failure rule applies at the queue-write
-                # caller (one row at a time, operator-visible). Bulk recompute
-                # callers pass SuppressFallbackWarning=True and emit a single
-                # rolled-up warning at the end.
+                # no estimate: rank by size; bulk callers suppress the per-row warning and log one rolled-up line
                 if not SuppressFallbackWarning:
-                    missing = []
-                    if TargetVideoKbps is None or TargetAudioKbps is None:
-                        missing.append("ProfileThresholds bitrate")
-                    if durationMinutes <= 0:
-                        missing.append("MediaFile.DurationMinutes")
                     LoggingService.LogWarning(
                         f"CalculatePriority falling back to size*0.5 for "
-                        f"MediaFileId={MediaFile.Id} ({MediaFile.FileName}) -- "
-                        f"missing: {', '.join(missing)}",
+                        f"MediaFileId={MediaFile.Id} ({MediaFile.FileName}) -- no savings estimate "
+                        f"(target kbps={TargetVideoKbps}, duration={MediaFile.DurationMinutes}, audio kbps={MediaFile.AudioBitrateKbps}, bytes={MediaFile.FileSize})",
                         "QueueManagementBusinessService", "CalculatePriority"
                     )
                 estimatedSavingsMB = sizeMB * 0.5
@@ -1374,69 +1359,20 @@ class QueueManagementBusinessService:
             return 1  # Lowest non-zero so the queue item still saves; never 0
 
     # directive: profile-row-lookup | # see profile-tier-ladder.C9 -- the encode row's rates for priority; one lookup, memoised per bulk call
-    def _EncodeTargets(self, ProfileName: Optional[str], StorageRootId, MediaFileId, ResolutionCategory: Optional[str], Memo: Dict[tuple, tuple]) -> Tuple[Optional[int], Optional[int]]:
+    def _EncodeTargets(self, ProfileName: Optional[str], StorageRootId, MediaFileId, ResolutionCategory: Optional[str], Memo: Dict[tuple, Optional[int]]) -> Optional[int]:
         if not ProfileName or not ResolutionCategory:
-            return (None, None)
+            return None
         ContentClass = self.Classes.Resolve(StorageRootId, MediaFileId)
         if ContentClass is None:
-            return (None, None)
+            return None
         Key = (ProfileName, ContentClass, ResolutionCategory)
         if Key not in Memo:
             Encode = self.Tiers.GetEncodeRow(*Key)
-            Memo[Key] = (Encode.TargetKbps, Encode.AudioBitrateKbps) if Encode else (None, None)
+            Memo[Key] = Encode.TargetKbps if Encode else None
         return Memo[Key]
 
 
     # ─── Marginal-savings gate (data-driven queue admission) ──────────────
-
-    def EstimateTargetSizeMB(
-        self,
-        MediaFile: MediaFileModel,
-        ProfileSettings: Dict[str, Any],
-    ) -> Tuple[Optional[float], bool]:
-        """Post-transcode MB as (mb, missing_estimate): Row.TargetKbps + audio when set; else CrfBitrateEstimates by (Codec, TargetResolution, Quality), (None, True) when absent; unknown duration -> (None, False)."""
-        if not ProfileSettings:
-            return (None, False)
-
-        Duration = getattr(MediaFile, 'DurationMinutes', None) or 0
-        if Duration <= 0:
-            return (None, False)
-
-        VideoKbps = ProfileSettings.get('TargetKbps') or 0
-        AudioKbps = ProfileSettings.get('AudioBitrateKbps') or 0
-
-        if VideoKbps > 0:
-            TargetKbps = VideoKbps + (AudioKbps or 0)
-            TargetMB = (TargetKbps * Duration * 60.0) / (8.0 * 1024.0)
-            return (TargetMB, False)
-
-        # CRF-only profile -- look up the empirical estimate for this
-        # (Codec, TargetResolution, CRF) triple.
-        Codec = (ProfileSettings.get('Codec') or '').lower()
-        TargetResolution = ProfileSettings.get('TargetResolution') or ''
-        Crf = ProfileSettings.get('Quality')
-        if not Codec or not TargetResolution or Crf is None:
-            return (None, True)
-
-        # Normalize TargetResolution -- it may be canonical category ('720p')
-        # or a pixel string ('1280x720'). The estimate table keys on category.
-        ResolutionCategory = TargetResolution
-        if 'x' in str(TargetResolution):
-            ResolutionCategory = ResolutionTierRegistry().CategoryStringFromResolution(TargetResolution) or TargetResolution
-
-        try:
-            CrfInt = int(Crf)
-        except (TypeError, ValueError):
-            return (None, True)
-
-        EstimatedKbps = self.CrfBitrateEstimateRepo.GetEstimatedKbps(
-            Codec, ResolutionCategory, CrfInt
-        )
-        if EstimatedKbps is None:
-            return (None, True)
-
-        TargetMB = (EstimatedKbps * Duration * 60.0) / (8.0 * 1024.0)
-        return (TargetMB, False)
 
     def EvaluateQueueAdmission(
         self,
@@ -1477,28 +1413,19 @@ class QueueManagementBusinessService:
                     Ex, "QueueManagementBusinessService", "EvaluateQueueAdmission",
                 )
 
-        # 2. Estimated savings gate.
-        TargetMB, MissingEstimate = self.EstimateTargetSizeMB(MediaFile, ProfileSettings)
-        if MissingEstimate:
+        # 2. Estimated savings gate.  # see policy.S7
+        Estimate = EstimateSavings(getattr(MediaFile, 'FileSize', None), getattr(MediaFile, 'DurationMinutes', None),
+                                   ProfileSettings.get('TargetKbps'), getattr(MediaFile, 'AudioBitrateKbps', None))
+        if Estimate is None:
             if AdmissionConfig.MissingEstimatePolicy == 'block':
                 return (True, 'MissingEstimate')
-            return (False, '')  # admit fail-open; caller logs rolled-up summary
-
-        if TargetMB is None:
-            # Couldn't estimate (e.g. duration unknown). Admit -- duration gaps
-            # are surfaced via CalculatePriority's existing fallback warnings.
             return (False, '')
-
-        SourceMB = getattr(MediaFile, 'SizeMB', None) or 0
-        if SourceMB <= 0:
-            return (False, '')  # no source size to compare against; admit
-
-        EstimatedSavingsMB = SourceMB - TargetMB
-        if EstimatedSavingsMB < AdmissionConfig.MinTranscodeSavingsMB:
+        if Estimate.SavedMb < AdmissionConfig.MinTranscodeSavingsMB:
             return (
                 True,
-                f"MarginalSavings (source={SourceMB:.0f}MB target={TargetMB:.0f}MB "
-                f"savings={EstimatedSavingsMB:.0f}MB threshold={AdmissionConfig.MinTranscodeSavingsMB}MB)",
+                f"MarginalSavings (source={Estimate.ProjectedBytes / BytesPerMb + Estimate.SavedMb:.0f}MB "
+                f"target={Estimate.ProjectedBytes / BytesPerMb:.0f}MB "
+                f"savings={Estimate.SavedMb:.0f}MB threshold={AdmissionConfig.MinTranscodeSavingsMB}MB)",
             )
 
         return (False, '')
@@ -1523,9 +1450,6 @@ class QueueManagementBusinessService:
         Settings = {
             'TargetResolution': SourceRow.TargetResolution,
             'TargetKbps': EncodeRow.TargetKbps,
-            'AudioBitrateKbps': EncodeRow.AudioBitrateKbps,
-            'Codec': EncodeRow.Codec,
-            'Quality': EncodeRow.Quality,
         }
         return self.EvaluateQueueAdmission(MediaFile, Settings, AdmissionConfig)
 
@@ -1546,11 +1470,11 @@ class QueueManagementBusinessService:
                 return None
 
             # directive: profile-row-lookup | # see profile-tier-ladder.C9
-            targetVideoKbps, targetAudioKbps = self._EncodeTargets(
+            targetVideoKbps = self._EncodeTargets(
                 mediaFile.AssignedProfile, mediaFile.StorageRootId, mediaFile.Id, mediaFile.ResolutionCategory, {}
             )
 
-            score = self.CalculatePriority(mediaFile, TargetVideoKbps=targetVideoKbps, TargetAudioKbps=targetAudioKbps)
+            score = self.CalculatePriority(mediaFile, TargetVideoKbps=targetVideoKbps)
 
             from Core.Database.DatabaseService import DatabaseService
             DatabaseService().ExecuteNonQuery(
@@ -1597,7 +1521,7 @@ class QueueManagementBusinessService:
             placeholders = ','.join(['%s'] * len(MediaFileIds))
             # directive: path-schema-migration | # see path.S8
             rows = db.ExecuteQuery(
-                "SELECT Id, StorageRootId, RelativePath, FileName, SizeMB, DurationMinutes, AssignedProfile, "
+                "SELECT Id, StorageRootId, RelativePath, FileName, SizeMB, FileSize, DurationMinutes, AssignedProfile, "
                 "ResolutionCategory, Resolution, Codec, VideoBitrateKbps, ContainerFormat, "
                 "AudioCodec, HasExplicitEnglishAudio, HasForcedSubtitles, SubtitleFormats, "
                 "AudioComplete, AudioCorruptSuspect, AudioBitrateKbps, AudioChannels, "
@@ -1637,7 +1561,7 @@ class QueueManagementBusinessService:
                     if not ResKey:
                         ResKey = ResolutionTierRegistry().CategoryStringFromResolution(r.get('Resolution'))
                     # directive: profile-row-lookup | # see profile-tier-ladder.C9
-                    TargetVideoKbps, TargetAudioKbps = self._EncodeTargets(EffectiveProfile, r.get('StorageRootId'), r.get('Id'), ResKey, RowMemo)
+                    TargetVideoKbps = self._EncodeTargets(EffectiveProfile, r.get('StorageRootId'), r.get('Id'), ResKey, RowMemo)
 
                     class _Row:
                         pass
@@ -1645,11 +1569,12 @@ class QueueManagementBusinessService:
                     M.Id = r['Id']
                     M.FileName = r.get('FileName')
                     M.SizeMB = r.get('SizeMB') or 0
-                    M.DurationMinutes = r.get('DurationMinutes') or 0
+                    M.FileSize = r.get('FileSize')
+                    M.DurationMinutes = r.get('DurationMinutes')
+                    M.AudioBitrateKbps = r.get('AudioBitrateKbps')
                     Score = self.CalculatePriority(
                         M,
                         TargetVideoKbps=TargetVideoKbps,
-                        TargetAudioKbps=TargetAudioKbps,
                         SuppressFallbackWarning=True,
                     )
 

@@ -1548,7 +1548,7 @@ Minnie's metrics with the fix:
 
 ### [BUG-0036 - CRITICAL] Profile-less savings estimate uses misleading `SizeMB * 0.5` proxy
 **Date:** 2026-05-10
-**Affects:** `Features/TranscodeQueue/QueueManagementBusinessService.py:CalculatePriority` (size*0.5 fallback at line 1032), `EstimateTargetSizeMB` (returns None when profile missing).
+**Affects:** `Features/TranscodeQueue/QueueManagementBusinessService.py:CalculatePriority` (size*0.5 fallback), `Features/Policy/SavingsEstimate.EstimateSavings` (returns None when the target kbps is missing).
 
 When a `MediaFile` has no `AssignedProfile` (and the profile cascade doesn't resolve), every estimate-of-savings path either falls back to `SizeMB * 0.5` (priority calc) or returns "undecidable" (compliance / admission). Result: profile-less files all rank by file size, regardless of compression headroom -- a 5 GB already-AV1 source ranks the same as a 5 GB h264 source. The operator looking at the library to decide which titles to assign profiles to next is sorted by the wrong signal.
 
@@ -1558,7 +1558,7 @@ When a `MediaFile` has no `AssignedProfile` (and the profile cascade doesn't res
 
 **Violates:** `queue-priority.feature.md` Success Criterion 15 (added with this bug).
 
-**Look first:** `QueueManagementBusinessService.CalculatePriority` (the size*0.5 fallback path) and the `EstimateTargetSizeMB` helper introduced by `marginal-savings-gate.feature.md`. The fix is a profile-agnostic estimator that reads `Codec` + `OverallBitrate` + `ResolutionCategory` and looks up an expected-output-bitrate table (could extend `CrfBitrateEstimates` or add a sibling table -- design choice for the `/t` session).
+**Look first:** `QueueManagementBusinessService.CalculatePriority` (the size*0.5 fallback path) and `Features/Policy/SavingsEstimate.EstimateSavings` (`policy.feature.md` C11). The fix is a profile-agnostic estimator that reads `Codec` + `OverallBitrate` + `ResolutionCategory` and looks up an expected-output-bitrate table (could extend `CrfBitrateEstimates` or add a sibling table -- design choice for the `/t` session).
 
 **Fix with:** `/t`
 

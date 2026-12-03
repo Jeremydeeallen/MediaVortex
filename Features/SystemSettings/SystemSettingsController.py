@@ -330,51 +330,6 @@ class SystemSettingsController:
                 LoggingService.LogException("Error updating LocalStagingConfig", e, 'UpdateLocalStagingConfig', 'SystemSettingsController')
                 return jsonify({'Success': False, 'Error': str(e)}), 500
 
-        @self.Blueprint.route('/CrfBitrateEstimates', methods=['GET'])
-        def GetAllCrfBitrateEstimates():
-            """Return all CrfBitrateEstimates rows for the editor table."""
-            try:
-                from Features.TranscodeQueue.CrfBitrateEstimateRepository import CrfBitrateEstimateRepository
-                Rows = CrfBitrateEstimateRepository().GetAll()
-                return jsonify({
-                    'Success': True,
-                    'Estimates': [{
-                        'Id': R.Id,
-                        'Codec': R.Codec,
-                        'Resolution': R.Resolution,
-                        'Crf': R.Crf,
-                        'EstimatedKbps': R.EstimatedKbps,
-                        'LastUpdated': R.LastUpdated.isoformat() if R.LastUpdated else None,
-                        'Source': R.Source,
-                    } for R in Rows],
-                })
-            except Exception as e:
-                LoggingService.LogException("Error listing CrfBitrateEstimates", e, 'GetAllCrfBitrateEstimates', 'SystemSettingsController')
-                return jsonify({'Success': False, 'Error': str(e)}), 500
-
-        @self.Blueprint.route('/CrfBitrateEstimates', methods=['PUT'])
-        def UpsertCrfBitrateEstimate():
-            """Upsert a CrfBitrateEstimates row by (Codec, Resolution, Crf).
-            Stamps Source='OperatorOverride'."""
-            try:
-                Data = request.get_json() or {}
-                from Features.TranscodeQueue.CrfBitrateEstimateRepository import CrfBitrateEstimateRepository
-                from Features.TranscodeQueue.Models.CrfBitrateEstimateModel import CrfBitrateEstimateModel
-                Model = CrfBitrateEstimateModel(
-                    Codec=(Data.get('Codec') or '').lower(),
-                    Resolution=Data.get('Resolution') or '',
-                    Crf=int(Data.get('Crf') or 0),
-                    EstimatedKbps=int(Data.get('EstimatedKbps') or 0),
-                    Source='OperatorOverride',
-                )
-                if not Model.Codec or not Model.Resolution or Model.Crf <= 0 or Model.EstimatedKbps <= 0:
-                    return jsonify({'Success': False, 'Error': 'Codec, Resolution, Crf>0, EstimatedKbps>0 required'}), 400
-                Ok = CrfBitrateEstimateRepository().Upsert(Model)
-                return jsonify({'Success': Ok, 'Message': 'Estimate saved' if Ok else 'Save failed'}), (200 if Ok else 500)
-            except Exception as e:
-                LoggingService.LogException("Error upserting CrfBitrateEstimate", e, 'UpsertCrfBitrateEstimate', 'SystemSettingsController')
-                return jsonify({'Success': False, 'Error': str(e)}), 500
-
         @self.Blueprint.route('/CodecCompatibility', methods=['GET'])
         def GetAllCodecCompatibility():
             """Return all CodecCompatibility rows grouped by Kind for the editor."""

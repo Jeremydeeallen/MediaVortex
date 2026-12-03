@@ -33,7 +33,7 @@ def Main():
 
     Rows = Db.ExecuteQuery(
         "SELECT q.Id AS QueueId, q.Priority AS OldPriority, q.MediaFileId, "
-        "       mf.Id AS MfId, mf.StorageRootId, mf.FileName, mf.SizeMB, mf.DurationMinutes, mf.AssignedProfile, mf.Resolution "
+        "       mf.Id AS MfId, mf.StorageRootId, mf.FileName, mf.SizeMB, mf.FileSize, mf.DurationMinutes, mf.AudioBitrateKbps, mf.AssignedProfile, mf.Resolution "
         "FROM TranscodeQueue q LEFT JOIN MediaFiles mf ON mf.Id = q.MediaFileId "
         "WHERE q.Status = 'Pending' AND COALESCE(q.Priority, 0) < 195 ORDER BY q.Id"
     )
@@ -54,20 +54,20 @@ def Main():
         Mf.Id = Row["MfId"]
         Mf.FileName = Row["FileName"]
         Mf.SizeMB = Row["SizeMB"]
+        Mf.FileSize = Row["FileSize"]
         Mf.DurationMinutes = Row["DurationMinutes"]
+        Mf.AudioBitrateKbps = Row["AudioBitrateKbps"]
         Mf.AssignedProfile = Row["AssignedProfile"]
         Mf.Resolution = Row["Resolution"]
 
         TargetVideoKbps = None
-        TargetAudioKbps = None
         if Mf.AssignedProfile and Mf.Resolution:
             ContentClass = Classes.Resolve(Row["StorageRootId"], Mf.Id)
             Encode = Tiers.GetEncodeRow(Mf.AssignedProfile, ContentClass, Mf.Resolution) if ContentClass else None
             if Encode:
                 TargetVideoKbps = Encode.TargetKbps
-                TargetAudioKbps = Encode.AudioBitrateKbps
 
-        NewPriority = Svc.CalculatePriority(Mf, TargetVideoKbps=TargetVideoKbps, TargetAudioKbps=TargetAudioKbps)
+        NewPriority = Svc.CalculatePriority(Mf, TargetVideoKbps=TargetVideoKbps)
         OldPriority = Row["OldPriority"] or 0
         if NewPriority == OldPriority:
             Unchanged += 1

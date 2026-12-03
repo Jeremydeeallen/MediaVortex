@@ -26,7 +26,7 @@ C2. **Active Jobs table columns**:
   - File / Size / Worker / Job Type / Speed / Progress / ETA
   - Target Resolution (e.g. `1080p -> 720p`)
   - Codec Change (e.g. `h264 -> av1`)
-  - Estimated Savings: disk space the encode is expected to free, source size minus projected output size, shown as the bare value with no sign: green when space is saved (a 16.5 GB source projected to 2.1 GB shows `14.36 GB` in green), red with a "projected larger" tooltip when the output is projected to be larger than the source; blank for Remux / AudioFix where the metric is not meaningful
+  - Estimated Savings: disk space the encode is expected to free, source size minus projected output size (the one estimate, `policy.feature.md` C11), shown as the bare value with no sign: green when space is saved (a 16.5 GB source projected to 2.1 GB shows `14.36 GB` in green), red with a "projected larger" tooltip when the output is projected to be larger than the source; blank for Remux / AudioFix where the metric is not meaningful
   - **Speed (multiplier vs realtime) replaces FPS universally** -- FPS is only meaningful for Transcode; Speed works for all three job types. Verifiable: `grep CurrentFPS Templates/Activity.html` returns 0; `grep CurrentSpeed Templates/Activity.html` >= 1.
 
 C3. **Active Scans table columns**: Drive / Worker / Phase / Progress / Files (processed of total) / ETA. Verifiable: rendered page has the six column headers.
