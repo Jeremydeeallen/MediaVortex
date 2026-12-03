@@ -111,6 +111,8 @@ C43. AUDIO_JOB_SUCCESS_MEANS_FILE_LEAVES_BUCKET. A successful Audio job leaves t
 
 C44. TRACK_LIST_PER_LIBRARY. The effective policy's track list (item > folder > library > global) decides what an Audio job writes. A policy whose list has only an `Original` track produces exactly one audio track per kept language, default-flagged, normalized to that track's `TargetLufs`; no vocal separation, premix or Dialog Boost runs. Such a file is audio-compliant when its measured integrated loudness is within the policy's `LoudnessTolerance` of that target, and the placed file's loudness is measured before compliance is recomputed. A policy with a `Dialog Boost` track behaves as C1 and C43. The per-library list and target are edited on `/AudioNormalization` ("Audio per library"); saving recomputes audio compliance. Verifiable: `Tests/Contract/TestLibraryAudioPolicy.py`; live: an Audio job on an xxx file writes one track whose measured loudness is within tolerance of the xxx target and the file leaves the Audio bucket.
 
+C45. [BUG-0130] TRACK_CODEC_AND_BITRATE_ARE_THE_POLICY. Every audio track an Audio job writes uses the codec and bitrate of its policy track (`EmitTracks[].Codec`, `.Bitrate`), or those fields are removed from the policy and from `/AudioNormalization`; a track field the GUI edits but the emitter ignores is refused. Verifiable: set the xxx library's Original track to `aac` / 128, run one Audio job on an xxx file, and ffprobe the output: AAC at about 128 kbps.
+
 ## SOLID Compliance
 
 S1. `AudioFilterEmitter.EmitTracks` orchestrates two builders with distinct
