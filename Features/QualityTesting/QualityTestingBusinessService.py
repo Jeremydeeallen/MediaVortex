@@ -70,8 +70,8 @@ class QualityTestingBusinessService:
                 return
             GateConfig = GateRepo.Get()
             MinThreshold = float(GateConfig.VmafAutoReplaceMinThreshold)
-            MaxThreshold = float(GateConfig.VmafAutoReplaceMaxThreshold)
-            Passed = (VmafScore is not None and MinThreshold <= float(VmafScore) <= MaxThreshold)
+            VmafMax = Dispatcher.CeilingRepository.CeilingForAttempt(TranscodeAttemptId)  # see policy.C10
+            Passed = (VmafScore is not None and MinThreshold <= float(VmafScore) and (VmafMax is None or float(VmafScore) <= VmafMax))
             VmafConfidenceStatsRepository(Db).RecordResult(BucketKey, float(VmafScore), Passed)
         except Exception as Ex:
             LoggingService.LogException(
@@ -1228,9 +1228,12 @@ class QualityTestingBusinessService:
 
             from Features.QualityTesting.PostTranscodeGateConfigRepository import PostTranscodeGateConfigRepository
             GateConfig = PostTranscodeGateConfigRepository().Get()
+            from Features.Policy.LadderCellRepository import LadderCellRepository
+            AttemptRows = self.DatabaseManager.DatabaseService.ExecuteQuery("SELECT TranscodeAttemptId FROM QualityTestResults WHERE Id = %s", (ResultId,))
+            VmafMax = LadderCellRepository().CeilingForAttempt(int(AttemptRows[0]['TranscodeAttemptId']))  # see policy.C10
             PassesThreshold = (VMAFScore is not None
                                and VMAFScore >= float(GateConfig.VmafAutoReplaceMinThreshold)
-                               and VMAFScore <= float(GateConfig.VmafAutoReplaceMaxThreshold))
+                               and (VmafMax is None or VMAFScore <= VmafMax))
             Rank = 1 if PassesThreshold else 0
 
             M = Metrics or {}

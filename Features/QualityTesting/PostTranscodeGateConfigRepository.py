@@ -15,7 +15,7 @@ class PostTranscodeGateConfigRepository(BaseRepository):
     def Get(self) -> PostTranscodeGateConfigModel:
         try:
             Rows = self.ExecuteQuery(
-                "SELECT Id, VmafAutoReplaceMinThreshold, VmafAutoReplaceMaxThreshold, "
+                "SELECT Id, VmafAutoReplaceMinThreshold, "
                 "WhenVmafUnavailable, QualityTestEnabled, MaxRequeueAttempts, "
                 "WorkerHeartbeatWindowSec, "
                 "MinConfidenceSampleCount, MinConfidencePassRate, SigmaMargin, "
@@ -33,7 +33,6 @@ class PostTranscodeGateConfigRepository(BaseRepository):
             return PostTranscodeGateConfigModel(
                 Id=R['Id'],
                 VmafAutoReplaceMinThreshold=float(R['VmafAutoReplaceMinThreshold']),
-                VmafAutoReplaceMaxThreshold=float(R['VmafAutoReplaceMaxThreshold']),
                 WhenVmafUnavailable=R['WhenVmafUnavailable'],
                 QualityTestEnabled=bool(R['QualityTestEnabled']),
                 MaxRequeueAttempts=int(R['MaxRequeueAttempts']),
@@ -51,7 +50,6 @@ class PostTranscodeGateConfigRepository(BaseRepository):
 
     # directive: transcode-flow-canonical | # see post-transcode-disposition.C26
     def Update(self, VmafAutoReplaceMinThreshold: Optional[float] = None,
-               VmafAutoReplaceMaxThreshold: Optional[float] = None,
                WhenVmafUnavailable: Optional[str] = None,
                QualityTestEnabled: Optional[bool] = None,
                MinConfidenceSampleCount: Optional[int] = None,
@@ -63,9 +61,6 @@ class PostTranscodeGateConfigRepository(BaseRepository):
             if VmafAutoReplaceMinThreshold is not None:
                 Sets.append("VmafAutoReplaceMinThreshold = %s")
                 Values.append(float(VmafAutoReplaceMinThreshold))
-            if VmafAutoReplaceMaxThreshold is not None:
-                Sets.append("VmafAutoReplaceMaxThreshold = %s")
-                Values.append(float(VmafAutoReplaceMaxThreshold))
             if WhenVmafUnavailable is not None:
                 if WhenVmafUnavailable not in ('block', 'bypass'):
                     LoggingService.LogError(

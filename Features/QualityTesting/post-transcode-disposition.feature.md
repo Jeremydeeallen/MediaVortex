@@ -91,7 +91,7 @@ Operator dogfood, 2026-05-10. Sister Wives S04E05 transcode succeeded but VMAF n
 
 ### G. GUI (single source of truth)
 
-16. **[VERIFIED 2026-05-12]** The `/settings` page contains a "Post-Transcode" card (sibling to "Queue Tuning") with editable controls for the three `PostTranscodeGateConfig` columns: `VmafAutoReplaceMinThreshold`, `VmafAutoReplaceMaxThreshold`, `WhenVmafUnavailable`. Saving an edit updates the table and the next disposition call reads the new value (no caching, per the standing rule). Verifiable: change the threshold to 90, run a transcode that produces VMAF=89, observe `Disposition='Requeue', Reason='VmafBelowMin'`; change back to 88, re-decide via test endpoint, observe `Replace`.
+16. **[VERIFIED 2026-05-12]** The `/settings` page contains a "Post-Transcode" card (sibling to "Queue Tuning") with editable controls for the `PostTranscodeGateConfig` columns `VmafAutoReplaceMinThreshold` and `WhenVmafUnavailable`; the VMAF ceiling is per ladder cell (`policy.C10`). Saving an edit updates the table and the next disposition call reads the new value (no caching, per the standing rule). Verifiable: change the threshold to 90, run a transcode that produces VMAF=89, observe `Disposition='Requeue', Reason='VmafBelowMin'`; change back to 88, re-decide via test endpoint, observe `Replace`.
 
 17. Endpoints under existing `/api/SystemSettings/` namespace: `GET /api/SystemSettings/PostTranscodeGateConfig`, `PUT /api/SystemSettings/PostTranscodeGateConfig`. No separate controller -- consistent with the QueueTuning pattern.
 
@@ -102,7 +102,7 @@ Operator dogfood, 2026-05-10. Sister Wives S04E05 transcode succeeded but VMAF n
 19. **Content-aware decision logic.** The disposition function reads `QualityTestResults.MotionZeroFraction` for the attempt and branches:
     - **Held-frame** (`MotionZeroFraction > VmafHeldFrameDetectionThreshold`, default 0.15): pass requires `VMAFP25 >= VmafHeldFrameP25MinThreshold` **AND** `VMAF (filtered Mean) >= VmafHeldFrameMeanMinThreshold`. Twin floor: P25 catches "most unique frames must be very-good," Mean catches "encoder did not catastrophically fail." Either failing → `Requeue`.
     - **Live action** (or NULL MotionZeroFraction on legacy attempts): pass requires `VMAFP10 >= VmafLiveActionP10MinThreshold`. Stricter — "90% of frames must be very-good-or-better" — because the metric is reliable here and the operator wants good quality throughout.
-    - The legacy `VmafAutoReplaceMinThreshold` is **retired** in this amendment (was a single-path gate; the two-path gate above subsumes it). `VmafAutoReplaceMaxThreshold` remains in force on both paths (a too-high VMAF still signals a suspicious encode regardless of content type).
+    - The legacy `VmafAutoReplaceMinThreshold` is **retired** in this amendment (was a single-path gate; the two-path gate above subsumes it). The VMAF ceiling (the attempt's ladder cell `VmafMax`, `policy.C10`) applies on both paths.
     Verifiable: integration tests in `Tests/Contract/TestPostTranscodeDisposition.py` add held-frame and live-action rows to the conformance set; the test asserts each path's pass/fail decision against synthetic inputs at both sides of every threshold.
 
 20. **Extended `PostTranscodeGateConfig` schema.** The single-row config table gains four columns:
@@ -259,9 +259,9 @@ memory/KNOWN-ISSUES.md                                                    -- rec
 |------|------|
 | `Scripts/SQLScripts/AddPostTranscodeDisposition.py` | Idempotent migration: create `PostTranscodeGateConfig` (single-row CHECK), add `Disposition`/`DispositionReason`/`DispositionDecidedAt` to `TranscodeAttempts` with CHECK constraints + index, delete legacy `SystemSettings` rows for VMAFAutoReplaceMinThreshold/MaxThreshold/QualityTestEnabled. |
 | `Features/QualityTesting/PostTranscodeDispositionService.py` | The single decision function. No I/O beyond the three repository calls + the `TranscodeAttempts` UPDATE. Idempotent. |
-| `Features/QualityTesting/PostTranscodeGateConfigRepository.py` | `Get() -> PostTranscodeGateConfigModel`, `Update(Min, Max, WhenVmafUnavailable)`. No caching. |
+| `Features/QualityTesting/PostTranscodeGateConfigRepository.py` | `Get() -> PostTranscodeGateConfigModel`, `Update(Min, WhenVmafUnavailable, ...)`. No caching. |
 | `Features/QualityTesting/Models/DispositionResult.py` | Dataclass: `Disposition`, `Reason`, `AuditPayload` (dict). |
-| `Features/QualityTesting/Models/PostTranscodeGateConfigModel.py` | Dataclass: `Id`, `VmafAutoReplaceMinThreshold`, `VmafAutoReplaceMaxThreshold`, `WhenVmafUnavailable`, `LastUpdated`. |
+| `Features/QualityTesting/Models/PostTranscodeGateConfigModel.py` | Dataclass: `Id`, `VmafAutoReplaceMinThreshold`, `WhenVmafUnavailable`, `LastUpdated`, ... |
 | `Features/FileReplacement/FileReplacementBusinessService.py` | `ProcessFileReplacement(TranscodeAttemptId)` -- single entry point. Reads `Disposition` from `TranscodeAttempts`, refuses unless `Disposition = 'Replace'`. No threshold reads. |
 | `Features/QualityTesting/QualityTestingBusinessService.py` | After writing a VMAF score, calls `DecidePostTranscodeDisposition` to re-decide and act on the result. `UpdateQualityTestResults` no longer computes `PassesThreshold` -- it just stores the score. |
 | `Features/TranscodeJob/ProcessTranscodeQueueService.py` | After successful transcode, calls `DecidePostTranscodeDisposition`. No more `ShouldQualityTestService`, no more `IsQualityTestEnabled`. |

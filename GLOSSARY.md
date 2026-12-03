@@ -45,7 +45,7 @@
 - **NVENC** -- NVIDIA hardware encoder. Gated by `Workers.nvenccapable` flag. Post-deploy capability probe, not startup-time. Source: memory `feedback_deploy_time_capability_probe`.
 - **Plan** -- per-job encode plan `{VideoOp, AudioOp, SubtitleOp, ContainerOp}`, read from the job label alone (`PlanFactory.FromProcessingMode`). Orchestration is Plan-blind. Source: `transcode.flow.md` D2.
 - **Probe** -- FFprobe pass at ST3 that fills `MediaFiles.Resolution` + audio/subtitle stream metadata. Source: `transcode.flow.md` ST3.
-- **Profile** -- one row per quality tier in `Profiles` (`QualityTier UNIQUE`): label, `QualityTestRequired`, `VmafMin` / `VmafMax`, held-frame and live-action acceptance thresholds. The tier's acceptance recipe; bitrates live in `LadderCell`, encoder knobs in `EncoderSettings`. Source: `Features/Policy/policy.feature.md`.
+- **Profile** -- one row per quality tier in `Profiles` (`QualityTier UNIQUE`): label, `QualityTestRequired`, `VmafMin`, held-frame and live-action acceptance thresholds. The tier's acceptance recipe; bitrates and the VMAF ceiling live in `LadderCell`, encoder knobs in `EncoderSettings`. Source: `Features/Policy/policy.feature.md`.
 - **Profile assignment** -- **deprecated** operation (writing `MediaFiles.AssignedProfile` by classifier, series, folder or queue). Replacement: a file's tier is resolved by `MediaFileTargets`; an operator choice is a `TargetOverride`. Source: `transcode.flow.md` D13.
 - **AssignedProfile** -- **deprecated** `MediaFiles` column (stored target with four writers). Replacement: `MediaFileTargets.Tier` + `TierOrigin`. Source: `transcode.flow.md` D13.
 - **Classifier** -- **deprecated** vertical (`ContentClassificationRules` walk at probe time). Replacement: none; every library is tiered, overrides are rows. Source: `ARCHITECTURE.md#vertical-roster`.
@@ -59,7 +59,7 @@
 - **StreamCopy** -- Strategy that copies streams without re-encoding. Verify method: checksum. Source: `transcode.flow.md` ST5; `Features/TranscodeJob/Worker/Strategies/`.
 - **SubtitleFix** -- **deprecated** job label. Replacement: `Remux` (every stage converts subtitles to mov_text; the `/Optimization` subtitle-fix action queues a `Remux` job). Source: `transcode.flow.md` D2.
 - **Transcode** -- **ambiguous** term: (a) umbrella name for the whole FFmpeg-driven job type (see `TranscodeQueue`, `TranscodeJob`, `TranscodeAttempts`); (b) the job label that re-encodes video and copies audio untouched. Umbrella rename to `MediaJob*` filed at `IDEAS.md`. Source: `transcode.flow.md` D2; `IDEAS.md`.
-- **VMAF** -- Netflix perceptual quality score (0-100). Reencode strategy's verify method. `Target.VmafMin` / `VmafMax` (per tier, `Profiles`) gate Replace / Requeue / Hold. Source: `transcode.flow.md` ST7.
+- **VMAF** -- Netflix perceptual quality score (0-100). Reencode strategy's verify method. `Target.VmafMin` (per tier, `Profiles`) and `VmafMax` (per ladder cell, `LadderCells`; NULL = no ceiling) gate Replace / Requeue / Hold. Source: `transcode.flow.md` ST7.
 - **Verify** -- Strategy hook at ST8. Reencode -> VMAF; StreamCopy -> checksum. Both write `Vmaf` column semantically (checksum path writes 100.0 on match). Source: `transcode.flow.md` ST8; `transcode-flow-canonical` Engineering Calls.
 
 ## Job model

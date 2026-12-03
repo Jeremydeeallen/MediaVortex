@@ -53,12 +53,12 @@ These are structures, not rules. Each makes a wrong state unrepresentable.
 
 ### 4.3 Tier recipe and acceptance
 
-- `Profiles` becomes one row per tier (`QualityTier UNIQUE`, 5 rows; the 4 unused STREAMING profiles are deleted): `QualityLabel`, `QualityTestRequired BOOL`, `VmafMin NUMERIC NOT NULL`, `VmafMax NUMERIC NULL` (null = no ceiling), `HeldFrameDetectionThreshold`, `HeldFrameP25Min`, `HeldFrameMeanMin`, `LiveActionP10Min`. Seeded from today's `PostTranscodeGateConfig` row. The five tier rows keep their `Id` and `ProfileName`; `TranscodeAttempts.ProfileName` keeps receiving the tier row's name so dashboards and failure views that join attempt history to `Profiles` stay valid.
+- `Profiles` becomes one row per tier (`QualityTier UNIQUE`, 5 rows; the 4 unused STREAMING profiles are deleted): `QualityLabel`, `QualityTestRequired BOOL`, `VmafMin NUMERIC NOT NULL`, `HeldFrameDetectionThreshold`, `HeldFrameP25Min`, `HeldFrameMeanMin`, `LiveActionP10Min`. Seeded from today's `PostTranscodeGateConfig` row. The five tier rows keep their `Id` and `ProfileName`; `TranscodeAttempts.ProfileName` keeps receiving the tier row's name so dashboards and failure views that join attempt history to `Profiles` stay valid.
 - Dropped from `Profiles`: `Codec, Preset, Tune, Multipass, RateControlMode, PixelFormat, SpatialAq, TemporalAq, WeightedPred, LowPower, UseNvidiaHardware, UseIntelHardware, AqStrength, FilmGrain, CodecFlagsId, YadifMode, YadifParity, YadifDeint, AudioCodec, AudioBitrateKbps, AudioChannels, AudioFilter, Container, FastStart, TargetAudioKbps, TargetVideoKbps, TargetResolutionCategory, AllowUpscale, StreamCodecName, Family, ContentClass, Draft, Active, SortOrder, Description`. Every one is either dead, inert under the code overrides, or a second home for a fact owned elsewhere.
 
 ### 4.4 Ladder
 
-- `ProfileThresholds` is renamed `LadderCells`, keyed `(QualityTier, ContentClass, SourceResolution, FrameRateClass)` UNIQUE. Columns: `TargetResolution` (text category, equals source when no downscale), `TargetKbps INT NOT NULL`, `IcqQ INT NULL`. Nothing else.
+- `ProfileThresholds` is renamed `LadderCells`, keyed `(QualityTier, ContentClass, SourceResolution, FrameRateClass)` UNIQUE. Columns: `TargetResolution` (text category, equals source when no downscale), `TargetKbps INT NOT NULL`, `IcqQ INT NULL`, `VmafMax NUMERIC NULL` (the replace ceiling; null = no ceiling; live since 2026-12-03, `policy.C10`). Nothing else.
 - New `FrameRateClasses(Name TEXT PK, MaxFps NUMERIC)`: `standard` 30.0, `high` 120.0. A file's class = first row with `FrameRate <= MaxFps` ordered by MaxFps. Seed `high` cells = `standard` cells with `TargetKbps` x 1.5 (operator tunes on `/settings`; the seed cites this spec section as evidence).
 - Dropped: `Under30MinMB, Under65MinMB, Over65MinMB, VideoBitrateKbps, AudioBitrateKbps, FallbackVideoBitrateKbps, FallbackAudioBitrateKbps, Quality, KeepSource, ContainerType, SourceBitratePercent, MinBitrateKbps, MaxBitrateKbps, Gop, RcLookahead, BFrames, BRefMode, ScaleHeight, MaxBitrateMultiplier, Qsv*` (encoder knobs move to 4.5; the rest are dead or duplicates).
 
@@ -109,8 +109,8 @@ Tier            -- COALESCE(file override, series override, MAX(genre tier), lib
 TierOrigin      -- 'file_override' | 'series_override' | 'genre=<name>' | 'library'
 ContentClass    -- single explicit genre class, else library class; NULL on conflict
 ClassOrigin, FrameRateClass, SourceResolution,
-TargetResolution, TargetKbps, IcqQ,            -- from LadderCells
-QualityLabel, QualityTestRequired, VmafMin, VmafMax, HeldFrame*, LiveActionP10Min,   -- from Profiles
+TargetResolution, TargetKbps, IcqQ, VmafMax,   -- from LadderCells
+QualityLabel, QualityTestRequired, VmafMin, HeldFrame*, LiveActionP10Min,   -- from Profiles
 AudioPolicyId,                                  -- item > folder > library > global
 OutputContainer, AcceptableContainersCsv, AcceptableAudioCodecsCsv,
 CeilingMultiplier, ReviewBeforeReplace,
@@ -155,7 +155,7 @@ Decision table for ST7:
 
 ## 7. GUI (one editor per fact)
 
-`/settings` Transcoding card: library table (tier, class, genre source, review-before-replace), genre table (tier, class, conflict list), tier table (`Profiles`: label, QT required, VMAF min/max, held-frame thresholds), ladder grid per class with a frame-rate-class tab, encoder settings grid per encoder, ceiling multipliers, verification config. `/AudioNormalization`: scope rows with a tracks sub-table (`AudioPolicyTracks`). `/Admin/Compliance`: container rule + audio engine constants. `/Work/<bucket>`: tier override controls (series, file) showing the resolved tier. `/QualityTesting`: `Hold` rows with stills, VMAF percentiles, Replace / Reject buttons (the existing Override API).
+`/settings` Transcoding card: library table (tier, class, genre source, review-before-replace), genre table (tier, class, conflict list), tier table (`Profiles`: label, QT required, VMAF min, held-frame thresholds), ladder grid per class with a frame-rate-class tab (kbps, ICQ, VMAF ceiling), encoder settings grid per encoder, ceiling multipliers, verification config. `/AudioNormalization`: scope rows with a tracks sub-table (`AudioPolicyTracks`). `/Admin/Compliance`: container rule + audio engine constants. `/Work/<bucket>`: tier override controls (series, file) showing the resolved tier. `/QualityTesting`: `Hold` rows with stills, VMAF percentiles, Replace / Reject buttons (the existing Override API).
 
 ## 8. Migration (data, idempotent, one script per phase)
 

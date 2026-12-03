@@ -16,9 +16,10 @@ class LadderCell:
     TargetResolution: str
     TargetKbps: int
     IcqQ: Optional[int]
+    VmafMax: Optional[float]
 
 
-_COLUMNS = "Id, QualityTier, ContentClass, SourceResolution, FrameRateClass, TargetResolution, TargetKbps, IcqQ"
+_COLUMNS = "Id, QualityTier, ContentClass, SourceResolution, FrameRateClass, TargetResolution, TargetKbps, IcqQ, VmafMax"
 
 
 # directive: target-policy-1a-tables | # see policy.W3
@@ -28,6 +29,7 @@ def _Cell(R) -> LadderCell:
         SourceResolution=str(R['SourceResolution']), FrameRateClass=str(R['FrameRateClass']),
         TargetResolution=str(R['TargetResolution']), TargetKbps=int(R['TargetKbps']),
         IcqQ=None if R['IcqQ'] is None else int(R['IcqQ']),
+        VmafMax=None if R['VmafMax'] is None else float(R['VmafMax']),
     )
 
 
@@ -52,6 +54,31 @@ class LadderCellRepository:
             (int(QualityTier), ContentClass, SourceResolution, FrameRateClass),
         )
         return _Cell(Rows[0]) if Rows else None
+
+    # see policy.C10 -- the cell the attempt was encoded for: the attempt's tier x the file's class, source resolution, frame-rate class; no cell is a missing policy input, never a default
+    def CeilingForAttempt(self, TranscodeAttemptId: int) -> Optional[float]:
+        Rows = self.Db.ExecuteQuery(
+            "SELECT lc.VmafMax FROM TranscodeAttempts ta "
+            "JOIN Profiles p ON p.ProfileName = ta.ProfileName "
+            "JOIN MediaFileTargets t ON t.MediaFileId = ta.MediaFileId "
+            "JOIN LadderCells lc ON lc.QualityTier = p.QualityTier AND lc.ContentClass = t.ContentClass "
+            " AND lc.SourceResolution = t.SourceResolution AND lc.FrameRateClass = t.FrameRateClass "
+            "WHERE ta.Id = %s",
+            (int(TranscodeAttemptId),),
+        )
+        if len(Rows) != 1:
+            raise LookupError(f"TranscodeAttempt {TranscodeAttemptId} resolves {len(Rows)} ladder cells (want 1): attempt tier or the file's class / source resolution / frame-rate class is undecided")
+        return None if Rows[0]['VmafMax'] is None else float(Rows[0]['VmafMax'])
+
+    # see policy.C10 -- NULL = no ceiling
+    def UpdateVmafMax(self, QualityTier: int, ContentClass: str, SourceResolution: str, FrameRateClass: str, VmafMax: Optional[float]) -> int:
+        if VmafMax is not None and not (0 < float(VmafMax) <= 100):
+            raise ValueError(f"VmafMax must be in (0, 100] or None, got {VmafMax}")
+        return int(self.Db.ExecuteNonQuery(
+            "UPDATE LadderCells SET VmafMax = %s "
+            "WHERE QualityTier = %s AND ContentClass = %s AND SourceResolution = %s AND FrameRateClass = %s",
+            (None if VmafMax is None else float(VmafMax), int(QualityTier), ContentClass, SourceResolution, FrameRateClass),
+        ) or 0)
 
     # directive: target-policy-1a-tables | # see policy.W3
     def Update(self, QualityTier: int, ContentClass: str, SourceResolution: str, FrameRateClass: str,

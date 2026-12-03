@@ -329,7 +329,8 @@ The disposition decision is **the only post-transcode branch point**. It reads f
 | `AttemptFacts.Success`, `OldSizeBytes`, `NewSizeBytes` | the attempt row |
 | `AttemptFacts.Vmaf`, `VmafP10`, `VmafP25` | `QualityTestResults` after ST8; NULL when no test ran |
 | `AttemptFacts.RequeueCount` + `VerificationConfig.MaxRequeueAttempts`, `MinOutputSavingsPercent` | `FailureBudgetService` (the one retry budget) and the one verification config row, editable on `/settings` |
-| `Target.QualityTestRequired`, `VmafMin`, `VmafMax`, `HeldFrameDetectionThreshold`, `HeldFrameP25Min`, `HeldFrameMeanMin`, `LiveActionP10Min`, `ContentClass`, `ReviewBeforeReplace` | the file's `Target` (D13): the tier's `Profiles` row and the library's review flag |
+| `Target.QualityTestRequired`, `VmafMin`, `HeldFrameDetectionThreshold`, `HeldFrameP25Min`, `HeldFrameMeanMin`, `LiveActionP10Min`, `ContentClass`, `ReviewBeforeReplace` | the file's `Target` (D13): the tier's `Profiles` row and the library's review flag |
+| `VmafMax` (NULL = no ceiling) | the `LadderCells` row the attempt was encoded for: attempt tier x the file's content class, source resolution, frame-rate class (`policy.C10`). Live today: `DispositionDispatcher` reads it via `LadderCellRepository.CeilingForAttempt` and rejects above it as `VmafAboveMax` |
 
 **Decision table** (canonical -- code mirrors this 1:1; `Tests/Contract/TestPostTranscodeDisposition.py` is table-driven from it). Enum: `{Pending, Replace, Hold, Requeue, Reject}`. Every attempt is verified (VMAF for Reencode, checksum for StreamCopy); nothing replaces without a score. First matching row wins.
 

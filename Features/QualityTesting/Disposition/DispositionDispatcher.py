@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from Core.Logging.LoggingService import LoggingService
+from Features.Policy.LadderCellRepository import LadderCellRepository
 from Features.QualityTesting.Disposition.Disposition import Disposition
 from Features.QualityTesting.Models.DispositionResult import DispositionResult
 
@@ -16,8 +17,9 @@ class DispositionDispatcher:
 
     # directive: remove-savings-gate | # see disposition.C4
     def __init__(self, Decider, GateConfigRepository, AttemptCleanupService, DatabaseService,
-                 RetryBudgetService=None, RequeueScheduler=None, RetainInprogressPolicy=None):
+                 RetryBudgetService=None, RequeueScheduler=None, RetainInprogressPolicy=None, CeilingRepository=None):
         self.Decider = Decider
+        self.CeilingRepository = CeilingRepository or LadderCellRepository(DatabaseService)  # see policy.C10
         self.GateConfigRepository = GateConfigRepository
         self.AttemptCleanupService = AttemptCleanupService
         self.DatabaseService = DatabaseService
@@ -50,7 +52,8 @@ class DispositionDispatcher:
             GateConfig = self.GateConfigRepository.Get()
             VmafCapableWorkerOnline = self._QueryVmafCapableWorkerOnline()
             Attempt = self._BuildDeciderInput(Row, VmafCapableWorkerOnline, EncodeSucceeded)
-            GateInput = self._BuildGateInput(GateConfig)
+            VmafMax = self.CeilingRepository.CeilingForAttempt(TranscodeAttemptId)  # see policy.C10
+            GateInput = self._BuildGateInput(GateConfig, VmafMax)
 
             Outcome = self.Decider.Decide(Attempt, GateInput)
             Outcome, EscalatedProfileId = self._EnforceQualityCeiling(Outcome, Row, TranscodeAttemptId)
@@ -60,7 +63,7 @@ class DispositionDispatcher:
             self._MaybeCleanupArtifacts(TranscodeAttemptId, Outcome.Action, Outcome.Reason)
             self._MaybeScheduleRequeue(TranscodeAttemptId, Outcome.Action, Row, EscalatedProfileId)
 
-            AuditPayload = self._BuildAuditPayload(TranscodeAttemptId, Attempt, VmafCapableWorkerOnline, GateConfig)
+            AuditPayload = self._BuildAuditPayload(TranscodeAttemptId, Attempt, VmafCapableWorkerOnline, GateConfig, VmafMax)
             LoggingService.LogInfo(
                 f"Disposition for TranscodeAttempt {TranscodeAttemptId}: {Outcome.Action} (Reason={Outcome.Reason}) inputs={json.dumps(AuditPayload, default=str)}",
                 "DispositionDispatcher", "Dispatch",
@@ -225,10 +228,10 @@ class DispositionDispatcher:
         return json.loads(Raw)
 
     # directive: remove-savings-gate | # see disposition.S2
-    def _BuildGateInput(self, GateConfig) -> dict:
+    def _BuildGateInput(self, GateConfig, VmafMax) -> dict:
         return {
             'VmafAutoReplaceMinThreshold': float(GateConfig.VmafAutoReplaceMinThreshold),
-            'VmafAutoReplaceMaxThreshold': float(GateConfig.VmafAutoReplaceMaxThreshold),
+            'VmafMax': VmafMax,
             'WhenVmafUnavailable': GateConfig.WhenVmafUnavailable,
             'QualityTestEnabled': bool(getattr(GateConfig, 'QualityTestEnabled', True)),
             'MinConfidenceSampleCount': int(getattr(GateConfig, 'MinConfidenceSampleCount', 10)),
@@ -237,7 +240,7 @@ class DispositionDispatcher:
         }
 
     # directive: perfect-solid-transcode-pipeline | # see perfect-solid-transcode-pipeline.C8
-    def _BuildAuditPayload(self, TranscodeAttemptId: int, Attempt: dict, VmafCapableWorkerOnline: bool, GateConfig) -> dict:
+    def _BuildAuditPayload(self, TranscodeAttemptId: int, Attempt: dict, VmafCapableWorkerOnline: bool, GateConfig, VmafMax) -> dict:
         """Assemble the audit payload for the single rolled-up INFO log line per decision."""
         return {
             'TranscodeAttemptId': TranscodeAttemptId,
@@ -248,7 +251,7 @@ class DispositionDispatcher:
             'VmafScore': Attempt['VmafScore'],
             'VmafCapableWorkerOnline': VmafCapableWorkerOnline,
             'VmafAutoReplaceMinThreshold': float(GateConfig.VmafAutoReplaceMinThreshold),
-            'VmafAutoReplaceMaxThreshold': float(GateConfig.VmafAutoReplaceMaxThreshold),
+            'VmafMax': VmafMax,
             'WhenVmafUnavailable': GateConfig.WhenVmafUnavailable,
             'QualityTestEnabled': bool(getattr(GateConfig, 'QualityTestEnabled', True)),
         }

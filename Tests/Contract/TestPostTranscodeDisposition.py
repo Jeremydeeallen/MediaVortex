@@ -15,7 +15,7 @@ from Features.QualityTesting.Disposition.PostTranscodeDispositionDecider import 
 class FakeGateConfig:
     """Lightweight stand-in for PostTranscodeGateConfigModel."""
     VmafAutoReplaceMinThreshold: float = 88.0
-    VmafAutoReplaceMaxThreshold: float = 98.0
+    VmafMax: float = 98.0
     WhenVmafUnavailable: str = 'block'
 
 
@@ -40,7 +40,7 @@ class TestPostTranscodeDispositionTable(unittest.TestCase):
         Defaults.update(Kwargs)
         GateInput = dict(
             VmafAutoReplaceMinThreshold=float(GateCfg.VmafAutoReplaceMinThreshold),
-            VmafAutoReplaceMaxThreshold=float(GateCfg.VmafAutoReplaceMaxThreshold),
+            VmafMax=GateCfg.VmafMax,
             WhenVmafUnavailable=GateCfg.WhenVmafUnavailable,
             QualityTestEnabled=True,
         )

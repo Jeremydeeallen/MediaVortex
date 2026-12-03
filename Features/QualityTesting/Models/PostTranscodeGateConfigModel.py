@@ -12,7 +12,6 @@ class PostTranscodeGateConfigModel:
     """
     Id: int = 1
     VmafAutoReplaceMinThreshold: float = 88.0
-    VmafAutoReplaceMaxThreshold: float = 98.0
     WhenVmafUnavailable: str = "block"  # 'block' | 'bypass'
     QualityTestEnabled: bool = True  # operator master switch; FALSE = bypass VMAF for every successful transcode
     MaxRequeueAttempts: int = 3  # see perfect-solid-transcode-pipeline.C1 / C7

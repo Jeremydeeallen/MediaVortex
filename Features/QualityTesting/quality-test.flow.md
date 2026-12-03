@@ -115,7 +115,7 @@ Stage-transition data contracts. Intra-feature seams live in `Features/QualityTe
   - Reads per-frame `metrics.vmaf` + `metrics.motion`; drops frames where `motion == 0` (animation duplicate-frame masking). See `memory/KNOWN-ISSUES.md` "VMAF distribution".
   - Returns dict `{Mean, Min, Max, HarmonicMean, StdDev, P1, P5, P10, P25}`; Mean falls back to 0.0 on parse failure.
 - `UpdateQualityTestResultsWithScore(result_id, vmaf_score, ffmpeg_result, metrics)`:
-  - `PassesThreshold = (VmafAutoReplaceMinThreshold <= VMAFScore <= VmafAutoReplaceMaxThreshold)`.
+  - `PassesThreshold = (VmafAutoReplaceMinThreshold <= VMAFScore AND (cell VmafMax IS NULL OR VMAFScore <= cell VmafMax))`; the ceiling is `LadderCellRepository.CeilingForAttempt` (`policy.C10`).
   - UPDATE `QualityTestResults.(VMAFScore, VMAFMin, VMAFMax, VMAFHarmonicMean, VMAFStdDev, VMAFP1..P25, PassesThreshold, Status='Success', TestDuration)`.
 - `DatabaseManager.UpdateTranscodeAttempt(ta_id, {VMAF: vmaf_score, QualityTestCompleted: True})`.
 - `_AutoCaptureStillsIfPolicyFires(ta_id)` -- opportunistic still capture on policy match (non-fatal on failure).
@@ -136,7 +136,7 @@ On ffmpeg `returncode != 0` or exception: `UpdateQualityTestResultFailure(result
 - `self._BuildDispositionDispatcher().Dispatch(ta_id)` -- constructs a fresh `DispositionDispatcher` with default deps and re-enters `transcode.ST7`.
 - `DispositionDispatcher._CheckCachedDisposition` sees `Disposition='Pending'` (not committed as a terminal), proceeds to `_BuildDeciderInput` + `_BuildGateInput`.
 - `PostTranscodeDispositionDecider.Decide` now has `VmafScore IS NOT NULL`:
-  - `VMAF >= VmafAutoReplaceMinThreshold AND VMAF <= VmafAutoReplaceMaxThreshold` -> `Replace`.
+  - `VMAF >= VmafAutoReplaceMinThreshold AND (VmafMax IS NULL OR VMAF <= VmafMax)` -> `Replace`; `VmafMax` is the attempt's ladder cell ceiling (`policy.C10`); above it -> `Reject / VmafAboveMax`.
   - `VMAF < VmafAutoReplaceMinThreshold` -> `Requeue`.
   - Out-of-band cases (e.g. size regression) -> `Reject` per the gate table.
 - `_CommitDisposition` writes `TranscodeAttempts.(Disposition, DispositionReason, DispositionDecidedAt)`.

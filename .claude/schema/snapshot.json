@@ -1466,6 +1466,11 @@
       "data_type": "text",
       "is_generated": "NEVER",
       "is_nullable": "NO"
+    },
+    "vmafmax": {
+      "data_type": "numeric",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
     }
   },
   "localstagingconfig": {

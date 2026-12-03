@@ -128,10 +128,10 @@ def SeedLadderCells(Db):
 
 # directive: target-policy-1a-tables | # see policy.S4 -- held-frame thresholds have no live source yet; target-policy-verification seeds them with the decider
 def AddAcceptanceColumns(Db):
-    for Column in ('VmafMin', 'VmafMax', 'HeldFrameDetectionThreshold', 'HeldFrameP25Min', 'HeldFrameMeanMin', 'LiveActionP10Min'):
+    for Column in ('VmafMin', 'HeldFrameDetectionThreshold', 'HeldFrameP25Min', 'HeldFrameMeanMin', 'LiveActionP10Min'):
         Db.ExecuteNonQuery(f"ALTER TABLE Profiles ADD COLUMN IF NOT EXISTS {Column} NUMERIC NULL")
     Db.ExecuteNonQuery(
-        "UPDATE Profiles p SET VmafMin = g.VmafAutoReplaceMinThreshold, VmafMax = g.VmafAutoReplaceMaxThreshold "
+        "UPDATE Profiles p SET VmafMin = g.VmafAutoReplaceMinThreshold "
         "FROM PostTranscodeGateConfig g "
         f"WHERE {TierProfiles} AND p.VmafMin IS NULL"
     )
@@ -210,8 +210,8 @@ def CreateView(Db):
         " LEFT JOIN LATERAL (SELECT f.Name FROM FrameRateClasses f WHERE mf.FrameRate IS NOT NULL AND mf.FrameRate <= f.MaxFps ORDER BY f.MaxFps LIMIT 1) frc ON TRUE",
         ")",
         "SELECT b.MediaFileId, b.StorageRootId, b.Tier, b.TierOrigin, b.ContentClass, b.ClassOrigin, b.FrameRateClass, b.SourceResolution,",
-        " lc.TargetResolution, lc.TargetKbps, lc.IcqQ,",
-        " p.QualityLabel, p.QualityTestRequired, p.VmafMin, p.VmafMax, p.HeldFrameDetectionThreshold, p.HeldFrameP25Min, p.HeldFrameMeanMin, p.LiveActionP10Min,",
+        " lc.TargetResolution, lc.TargetKbps, lc.IcqQ, lc.VmafMax,",
+        " p.QualityLabel, p.QualityTestRequired, p.VmafMin, p.HeldFrameDetectionThreshold, p.HeldFrameP25Min, p.HeldFrameMeanMin, p.LiveActionP10Min,",
         " ap.Id AS AudioPolicyId,",
         " cr.OutputContainer, cr.AcceptableContainersCsv, ar.AcceptableAudioCodecsCsv,",
         " vct.Multiplier AS CeilingMultiplier, b.ReviewBeforeReplace,",
@@ -249,6 +249,8 @@ def Run():
     AddAcceptanceColumns(Db)
     AddLibraryAndContainerColumns(Db)
     MigrateOverrides(Db)
+    from Scripts.SQLScripts.AddLadderCellVmafMax_2026_12_03 import AddCeiling  # see policy.C10
+    AddCeiling(Db)
     CreateView(Db)
     print(f"  FrameRateClasses: {_Count(Db, 'SELECT COUNT(*) FROM FrameRateClasses')} rows")
     print(f"  EncoderSettings:  {_Count(Db, 'SELECT COUNT(*) FROM EncoderSettings')} rows")

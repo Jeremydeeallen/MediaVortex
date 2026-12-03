@@ -16,17 +16,16 @@ class TierAcceptance:
     QualityLabel: str
     QualityTestRequired: bool
     VmafMin: Optional[float]
-    VmafMax: Optional[float]
     HeldFrameDetectionThreshold: Optional[float]
     HeldFrameP25Min: Optional[float]
     HeldFrameMeanMin: Optional[float]
     LiveActionP10Min: Optional[float]
 
 
-_EDITABLE = frozenset({'QualityLabel', 'QualityTestRequired', 'VmafMin', 'VmafMax', 'HeldFrameDetectionThreshold',
+_EDITABLE = frozenset({'QualityLabel', 'QualityTestRequired', 'VmafMin', 'HeldFrameDetectionThreshold',
                        'HeldFrameP25Min', 'HeldFrameMeanMin', 'LiveActionP10Min'})
 _SELECT = (
-    "SELECT Id, ProfileName, QualityTier, QualityLabel, QualityTestRequired, VmafMin, VmafMax, "
+    "SELECT Id, ProfileName, QualityTier, QualityLabel, QualityTestRequired, VmafMin, "
     "HeldFrameDetectionThreshold, HeldFrameP25Min, HeldFrameMeanMin, LiveActionP10Min FROM Profiles"
 )
 
@@ -41,7 +40,7 @@ def _Row(R) -> TierAcceptance:
     return TierAcceptance(
         ProfileId=int(R['Id']), ProfileName=str(R['ProfileName']), QualityTier=int(R['QualityTier']),
         QualityLabel=str(R['QualityLabel']), QualityTestRequired=bool(R['QualityTestRequired']),
-        VmafMin=_OptFloat(R['VmafMin']), VmafMax=_OptFloat(R['VmafMax']),
+        VmafMin=_OptFloat(R['VmafMin']),
         HeldFrameDetectionThreshold=_OptFloat(R['HeldFrameDetectionThreshold']),
         HeldFrameP25Min=_OptFloat(R['HeldFrameP25Min']), HeldFrameMeanMin=_OptFloat(R['HeldFrameMeanMin']),
         LiveActionP10Min=_OptFloat(R['LiveActionP10Min']),

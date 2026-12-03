@@ -8,11 +8,10 @@ from Features.QualityTesting.Models.DispositionResult import DispositionResult
 
 
 # directive: perfect-solid-transcode-pipeline | # see perfect-solid-transcode-pipeline.C8
-def _MakeGate(MinThreshold=88.0, MaxThreshold=98.0, WhenVmafUnavailable='block', QualityTestEnabled=True):
+def _MakeGate(MinThreshold=88.0, WhenVmafUnavailable='block', QualityTestEnabled=True):
     """Build a mock GateConfig model for the dispatcher to read."""
     G = MagicMock()
     G.VmafAutoReplaceMinThreshold = MinThreshold
-    G.VmafAutoReplaceMaxThreshold = MaxThreshold
     G.WhenVmafUnavailable = WhenVmafUnavailable
     G.QualityTestEnabled = QualityTestEnabled
     return G
@@ -34,12 +33,15 @@ def _MakeDispatcher(AttemptRow=None, DeciderOutcome=None, GateConfig=None, Retry
     GateRepo = MagicMock()
     GateRepo.Get.return_value = GateConfig or _MakeGate()
     Cleanup = MagicMock()
+    Ceiling = MagicMock()
+    Ceiling.CeilingForAttempt.return_value = 96.0
     Disp = DispositionDispatcher(
         Decider=Decider,
         GateConfigRepository=GateRepo,
         AttemptCleanupService=Cleanup,
         DatabaseService=Db,
         RetryBudgetService=RetryBudgetService,
+        CeilingRepository=Ceiling,
     )
     return Disp, Db, Decider, Cleanup
 

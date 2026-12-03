@@ -433,7 +433,6 @@ class SystemSettingsController:
                     'Config': {
                         'Id': Cfg.Id,
                         'VmafAutoReplaceMinThreshold': float(Cfg.VmafAutoReplaceMinThreshold),
-                        'VmafAutoReplaceMaxThreshold': float(Cfg.VmafAutoReplaceMaxThreshold),
                         'WhenVmafUnavailable': Cfg.WhenVmafUnavailable,
                         'QualityTestEnabled': bool(Cfg.QualityTestEnabled),
                         'LastUpdated': Cfg.LastUpdated.isoformat() if Cfg.LastUpdated else None,
@@ -452,7 +451,6 @@ class SystemSettingsController:
                 Repo = PostTranscodeGateConfigRepository()
                 Ok = Repo.Update(
                     VmafAutoReplaceMinThreshold=Data.get('VmafAutoReplaceMinThreshold'),
-                    VmafAutoReplaceMaxThreshold=Data.get('VmafAutoReplaceMaxThreshold'),
                     WhenVmafUnavailable=Data.get('WhenVmafUnavailable'),
                     QualityTestEnabled=Data.get('QualityTestEnabled'),
                 )
@@ -591,6 +589,45 @@ class SystemSettingsController:
             except Exception as e:
                 LoggingService.LogException("Error updating Transcoding settings", e, 'UpdateTranscodingSettings', 'SystemSettingsController')
                 return jsonify({'Success': False, 'Error': str(e)}), 500
+
+        @self.Blueprint.route('/VmafCeiling', methods=['GET'])
+        # see policy.C10
+        def GetVmafCeiling():
+            try:
+                from Features.Policy.LadderCellRepository import LadderCellRepository
+                Cells = LadderCellRepository().ListCells()
+                return jsonify({'Success': True, 'Data': {'Cells': [
+                    {'QualityTier': C.QualityTier, 'ContentClass': C.ContentClass, 'SourceResolution': C.SourceResolution,
+                     'FrameRateClass': C.FrameRateClass, 'VmafMax': C.VmafMax}
+                    for C in Cells
+                ]}})
+            except Exception as e:  # fail-loud-ok: HTTP boundary, returns Success=False with the error
+                LoggingService.LogException("Error getting VMAF ceilings", e, 'GetVmafCeiling', 'SystemSettingsController')
+                return jsonify({'Success': False, 'Message': str(e)}), 500
+
+        @self.Blueprint.route('/VmafCeiling', methods=['PUT'])
+        # see policy.C10 -- VmafMax null = no ceiling; the next disposition reads the cell, nothing to recompute
+        def UpdateVmafCeiling():
+            try:
+                from Features.Policy.LadderCellRepository import LadderCellRepository
+                Rows = []
+                for C in (request.get_json() or {}).get('Cells') or []:
+                    Key = (C.get('QualityTier'), C.get('ContentClass'), C.get('SourceResolution'), C.get('FrameRateClass'))
+                    if None in Key or 'VmafMax' not in C:
+                        return jsonify({'Success': False, 'Message': f"Each cell needs QualityTier, ContentClass, SourceResolution, FrameRateClass, VmafMax (got {C!r})"}), 400
+                    try:
+                        VmafMax = None if C['VmafMax'] is None else float(C['VmafMax'])
+                    except (TypeError, ValueError):
+                        return jsonify({'Success': False, 'Message': f"VmafMax must be a number or blank (got {C['VmafMax']!r})"}), 400
+                    if VmafMax is not None and not (0 < VmafMax <= 100):
+                        return jsonify({'Success': False, 'Message': f"VmafMax must be above 0 and at most 100 (got {VmafMax})"}), 400
+                    Rows.append(Key + (VmafMax,))
+                Repo = LadderCellRepository()
+                Updated = sum(Repo.UpdateVmafMax(*R) for R in Rows)
+                return jsonify({'Success': True, 'Message': f'{Updated} VMAF ceiling cells saved', 'Data': {'Updated': Updated}})
+            except Exception as e:  # fail-loud-ok: HTTP boundary, returns Success=False with the error
+                LoggingService.LogException("Error updating VMAF ceilings", e, 'UpdateVmafCeiling', 'SystemSettingsController')
+                return jsonify({'Success': False, 'Message': str(e)}), 500
 
         @self.Blueprint.route('/LibraryTiers', methods=['GET'])
         # directive: tv-video-rule-tier1 | # see video-encoding.C4

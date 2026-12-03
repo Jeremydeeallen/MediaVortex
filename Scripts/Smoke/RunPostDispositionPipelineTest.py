@@ -48,7 +48,7 @@ def Main(TranscodeAttemptId: int):
     Step(1, f"Snapshot current PostTranscodeGateConfig + attempt {TranscodeAttemptId}")
     Cfg = Repo.Get()
     OriginalMin = float(Cfg.VmafAutoReplaceMinThreshold)
-    print(f"    Current Min={OriginalMin}, Max={Cfg.VmafAutoReplaceMaxThreshold}, WhenVmafUnavailable={Cfg.WhenVmafUnavailable}")
+    print(f"    Current Min={OriginalMin}, WhenVmafUnavailable={Cfg.WhenVmafUnavailable}")
 
     Rows = Db.ExecuteQuery(
         "SELECT FilePath, Disposition, DispositionReason, VMAF, FileReplaced FROM TranscodeAttempts WHERE Id = %s",

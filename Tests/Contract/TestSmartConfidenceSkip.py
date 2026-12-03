@@ -13,7 +13,7 @@ from Features.QualityTesting.VmafConfidenceStatsRepository import BucketKey, Buc
 def _Gate(**overrides):
     Base = {
         'VmafAutoReplaceMinThreshold': 80.0,
-        'VmafAutoReplaceMaxThreshold': 97.0,
+        'VmafMax': 97.0,
         'QualityTestEnabled': True,
         'MinConfidenceSampleCount': 10,
         'MinConfidencePassRate': 0.95,

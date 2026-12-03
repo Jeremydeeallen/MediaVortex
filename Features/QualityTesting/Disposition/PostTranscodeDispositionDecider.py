@@ -26,10 +26,10 @@ class PostTranscodeDispositionDecider:
         VmafScore = self._ParseFloat(Attempt.get('VmafScore'))
         if VmafScore is not None:
             MinThreshold = float(GateConfig.get('VmafAutoReplaceMinThreshold', 80.0))
-            MaxThreshold = float(GateConfig.get('VmafAutoReplaceMaxThreshold', 97.0))
+            VmafMax = GateConfig['VmafMax']  # see policy.C10 -- the attempt's ladder cell ceiling; None = no ceiling
             if VmafScore < MinThreshold:
                 return Disposition(Action='Requeue', Reason='VmafBelowMin')
-            if VmafScore <= MaxThreshold:
+            if VmafMax is None or VmafScore <= float(VmafMax):
                 return Disposition(Action='Replace', Reason='VmafPassed')
             return Disposition(Action='Reject', Reason='VmafAboveMax')
 

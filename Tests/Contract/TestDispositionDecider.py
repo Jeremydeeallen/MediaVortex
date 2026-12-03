@@ -10,7 +10,7 @@ def DefaultGate(**Overrides):
     Cfg = {
         'QualityTestEnabled': True,
         'VmafAutoReplaceMinThreshold': 80.0,
-        'VmafAutoReplaceMaxThreshold': 97.0,
+        'VmafMax': 97.0,
         'WhenVmafUnavailable': 'block',
     }
     Cfg.update(Overrides)
@@ -89,16 +89,22 @@ class TestPostTranscodeDispositionDecider(unittest.TestCase):
     def test_vmaf_at_max_boundary_returns_replace(self):
         """VMAF at Max boundary -> Replace (inclusive)."""
         Attempt = {'Success': True, 'OldSize': 1000, 'NewSize': 800, 'QualityTestRequired': True, 'VmafScore': 97.0}
-        Result = PostTranscodeDispositionDecider().Decide(Attempt, DefaultGate(VmafAutoReplaceMaxThreshold=97.0))
+        Result = PostTranscodeDispositionDecider().Decide(Attempt, DefaultGate(VmafMax=97.0))
         self.assertEqual(Result.Action, 'Replace')
 
     # directive: transcode-flow-canonical | # see transcode.ST7
     def test_vmaf_above_max_returns_reject(self):
         """VMAF above Max -> Reject/VmafAboveMax (encode too good = source already adequate)."""
         Attempt = {'Success': True, 'OldSize': 1000, 'NewSize': 800, 'QualityTestRequired': True, 'VmafScore': 99.0}
-        Result = PostTranscodeDispositionDecider().Decide(Attempt, DefaultGate(VmafAutoReplaceMaxThreshold=97.0))
+        Result = PostTranscodeDispositionDecider().Decide(Attempt, DefaultGate(VmafMax=97.0))
         self.assertEqual(Result.Action, 'Reject')
         self.assertEqual(Result.Reason, 'VmafAboveMax')
+
+    # see policy.C10
+    def test_blank_ceiling_never_rejects_high_vmaf(self):
+        Attempt = {'Success': True, 'OldSize': 1000, 'NewSize': 800, 'QualityTestRequired': True, 'VmafScore': 99.9}
+        Result = PostTranscodeDispositionDecider().Decide(Attempt, DefaultGate(VmafMax=None))
+        self.assertEqual((Result.Action, Result.Reason), ('Replace', 'VmafPassed'))
 
     # directive: transcode-flow-canonical | # see transcode.ST7
     def test_no_vmaf_yet_returns_pending(self):
