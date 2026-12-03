@@ -203,8 +203,8 @@ class JobProcessor:
             FfmpegPath=self.QueueService.FFmpegPath,
             InputPath=InputPath,
             JobId=getattr(Job, 'Id', 'unknown'),
+            MediaFile=MediaFile,
             ProgressReporter=Reporter,
-            MediaFileId=getattr(MediaFile, 'Id', None),
         )
 
     # directive: audio-dialog-boost-real | # see audio-normalization.C8

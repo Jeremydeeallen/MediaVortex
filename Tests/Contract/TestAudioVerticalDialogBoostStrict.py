@@ -24,7 +24,7 @@ class _FakeMf:
 
 class _AdmitGate:
     def AdmitOrDefer(self, _Mf, IntendedProcessingMode=None):
-        return AdmissionDecision(Outcome=ADMITTED, DeferReason=None, PolicyJson=None)
+        return AdmissionDecision(Outcome=ADMITTED, DeferReason=None, PolicyJson='{"LoudnessTolerance": 3.0, "EmitTracks": [{"Label": "Original", "TargetLufs": -23}, {"Label": "Dialog Boost", "TargetLufs": -23}]}')
 
 
 def _StubRules():

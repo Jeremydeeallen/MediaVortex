@@ -7,7 +7,9 @@ from Services.FileManagerService import FileManagerService
 from Core.Logging.LoggingService import LoggingService
 from Core.Path import Path, Worker, PathError
 from Core.Path.LocalPath import LocalBasename, LocalExists, LocalGetSize, LocalGetMTime, LocalSamePath
+from Features.AudioNormalization.Measurement.EbuR128MeasurementService import EbuR128MeasurementService
 from Features.FileReplacement.FilesystemRenameWithBackup import FilesystemRenameWithBackup
+from Features.TranscodeJob.Emit.Plan import PlanFactory
 from Features.FileReplacement.PostFlightProcessors.PostFlightRegistry import BuildDefaultRegistry
 
 
@@ -141,6 +143,14 @@ class TranscodedOutputPlacement:
                     LoggingService.LogError(ErrorMsg, "TranscodedOutputPlacement", "Execute")
                     return {'Success': False, 'ErrorMessage': ErrorMsg}
 
+            PlacedLoudness = None
+            if PlanFactory().FromProcessingMode(Mode).AudioOp == 'Reencode':  # see audio-normalization.C44
+                PlacedLoudness, MeasureReason = EbuR128MeasurementService().MeasureLoudness(LocalStagedPath)
+                if PlacedLoudness is None:
+                    ErrorMsg = f"Loudness measurement of staged output {LocalStagedPath} failed: {MeasureReason}"
+                    LoggingService.LogError(ErrorMsg, "TranscodedOutputPlacement", "Execute")
+                    return {'Success': False, 'ErrorMessage': ErrorMsg}
+
             Renamer = FilesystemRenameWithBackup(LocalStagedPath, TargetPath, BackupPath)  # see transcoded-output-placement.C13
             try:
                 Renamer.Apply()
@@ -184,6 +194,11 @@ class TranscodedOutputPlacement:
                     StepsCompleted.append(f"Removed backup {LocalBasename(BackupPath)}")
                 RecomputeMediaFileId = UpdateResult.get('MediaFileId')
                 if RecomputeMediaFileId:
+                    if PlacedLoudness is not None:  # see audio-normalization.C44
+                        if EbuR128MeasurementService().PersistLoudness(RecomputeMediaFileId, PlacedLoudness):
+                            StepsCompleted.append(f"Recorded placed-file loudness {PlacedLoudness.IntegratedLufs} LUFS")
+                        else:
+                            LoggingService.LogError(f"Placed-file loudness not recorded for MediaFileId={RecomputeMediaFileId}; compliance reads the pre-encode measurement", "TranscodedOutputPlacement", "Execute")
                     try:
                         from Features.AudioNormalization.Services.AudioStateService import AudioStateService
                         if AudioStateService.DetectNormalizationInCommand(FFmpegCommand):

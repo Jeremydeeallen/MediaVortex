@@ -91,7 +91,7 @@ class TestPreEncodePipelineParallel(unittest.TestCase):
     def test_success_returns_all_loudnorm_fields(self):
         Demucs = _FakeDemucs()
         P = _BuildPipeline(Demucs, ScratchRoot='/tmp')
-        Result = P.Run('/src/movie.mkv', JobId=999)
+        Result = P.Run('/src/movie.mkv', JobId=999, NeedsPremix=True)
         self.assertEqual(Result['SourceMeasuredI'], -24.1)
         self.assertEqual(Result['SourceMeasuredLra'], 6.2)
         self.assertEqual(Result['SourceMeasuredTp'], -1.5)
@@ -106,7 +106,7 @@ class TestPreEncodePipelineParallel(unittest.TestCase):
     def test_source_measure_runs_on_separate_thread(self):
         Demucs = _FakeDemucs()
         P = _BuildPipeline(Demucs, ScratchRoot='/tmp')
-        P.Run('/src/movie.mkv', JobId=1234)
+        P.Run('/src/movie.mkv', JobId=1234, NeedsPremix=True)
         self.assertEqual(Demucs.SourceMeasureCalledFrom, 'PreEncodeSourceMeasureTask-1234'.replace('Task', ''))
         self.assertIsNotNone(Demucs.PremixMeasureCalledFrom)
         self.assertNotEqual(Demucs.SourceMeasureCalledFrom, Demucs.PremixMeasureCalledFrom)
@@ -116,7 +116,7 @@ class TestPreEncodePipelineParallel(unittest.TestCase):
         Demucs = _FakeDemucs(SourceMeasureDelay=0.30, ChainDelay=0.30)
         P = _BuildPipeline(Demucs, ScratchRoot='/tmp')
         Start = time.perf_counter()
-        P.Run('/src/movie.mkv', JobId=1)
+        P.Run('/src/movie.mkv', JobId=1, NeedsPremix=True)
         Elapsed = time.perf_counter() - Start
         # Sequential predecessor would be ~0.60s (0.30 + 0.30). Parallel should be near 0.30s + orchestration overhead. Allow 0.55s cap.
         self.assertLess(Elapsed, 0.55, f"parallel wall {Elapsed:.3f}s should beat sequential 0.60s")
@@ -129,7 +129,7 @@ class TestPreEncodePipelineParallel(unittest.TestCase):
         )
         P = _BuildPipeline(Demucs, ScratchRoot='/tmp')
         with self.assertRaises(RuntimeError) as Ctx:
-            P.Run('/src/movie.mkv', JobId=1)
+            P.Run('/src/movie.mkv', JobId=1, NeedsPremix=True)
         self.assertIn("loudnorm subprocess exit 1", str(Ctx.exception))
 
     # directive: bug-0093-preencode-fail-loud-via-d13 -- C4 failure propagation: chain exception waits for peer join then raises to caller
@@ -141,7 +141,7 @@ class TestPreEncodePipelineParallel(unittest.TestCase):
         P = _BuildPipeline(Demucs, ScratchRoot='/tmp')
         Start = time.perf_counter()
         with self.assertRaises(RuntimeError) as Ctx:
-            P.Run('/src/movie.mkv', JobId=1)
+            P.Run('/src/movie.mkv', JobId=1, NeedsPremix=True)
         Elapsed = time.perf_counter() - Start
         self.assertIn("demucs daemon", str(Ctx.exception))
         # Chain fails immediately; SourceMeasure needs its 0.20s. Peer join means total >= 0.20s.

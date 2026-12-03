@@ -3,6 +3,7 @@ from typing import List, Optional
 
 from Core.Logging.LoggingService import LoggingService
 from Features.AudioNormalization.AudioDispositionResolver import AudioDispositionResolver
+from Features.AudioNormalization.AudioPolicyTracks import EmitsDialogBoost, OriginalTargetLufs
 from Features.AudioNormalization.LanguageDetector import LanguageDetector
 from Features.AudioNormalization.Repositories.AudioComplianceRulesRepository import AudioComplianceRulesRepository
 
@@ -137,7 +138,8 @@ class AudioFilterEmitter:
         )
         StreamLanguageMap = {Sl.StreamIndex: Sl.Language for Sl in Detection.StreamLanguages}
         DefaultLanguage = self._PickDefaultLanguage(AudioStreams, StreamLanguageMap, EffectiveDefault)
-        EmitDialogBoost = self._ShouldEmitDialogBoost(DemucsPremixPath, VocalsRmsDbfs, R['Track1VocalsRmsFallbackDbfs'])
+        EmitDialogBoost = EmitsDialogBoost(Policy) and self._ShouldEmitDialogBoost(DemucsPremixPath, VocalsRmsDbfs, R['Track1VocalsRmsFallbackDbfs'])
+        OriginalLufs = OriginalTargetLufs(Policy)
         Blocks = []
         OutputIndex = 0
         # directive: dialog-boost-emission-integrity | # see .claude/directive.md C1 -- boost is per-file, emit once before per-stream Original loop.
@@ -148,7 +150,7 @@ class AudioFilterEmitter:
             StreamIdx = Stream.get('index', 0)
             Language = StreamLanguageMap.get(StreamIdx, 'und')
             IsDefault = (Language == DefaultLanguage) and not EmitDialogBoost
-            Blocks.append(self._BuildOriginalBlock(MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R))
+            Blocks.append(self._BuildOriginalBlock(MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R, OriginalLufs))
             OutputIndex += 1
         return Blocks
 
@@ -159,10 +161,9 @@ class AudioFilterEmitter:
         return Emit
 
     # directive: bug-0087-audio-per-stream-channels | # see audio-normalization.ST3
-    def _BuildOriginalBlock(self, MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R):
+    def _BuildOriginalBlock(self, MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R, TargetLufs):
         Channels = max(1, min(8, int(Stream.get('channels') or 2)))
         Bitrate = max(MIN_TRANSPARENT_KBPS_PER_CH, int(R['Track0BitratePerChannelKbps']), int(R['Track0MinPerChannelKbps'])) * Channels
-        TargetLufs = float(R['TargetIntegratedLufs'])
         TargetTp = float(R['TargetTruePeakDbtp'])
         CodecName = _ResolveFfmpegCodec(R.get('Track0Codec', 'aac'))
         Block = TrackBlock(Label='Original', Language=Language, Strategy='linear_loudnorm')

@@ -38,10 +38,11 @@ def _MediaFile():
 
 
 def _Policy():
-    P = MagicMock()
-    P.LanguageDefault = 'eng'
-    P.EnableSpeechLanguageDetection = False
-    return P
+    return {
+        'LanguageDefault': 'eng',
+        'EnableSpeechLanguageDetection': False,
+        'EmitTracks': [{'Label': 'Original', 'TargetLufs': -23}, {'Label': 'Dialog Boost', 'TargetLufs': -23}],
+    }
 
 
 _ThreeEngStreams = [

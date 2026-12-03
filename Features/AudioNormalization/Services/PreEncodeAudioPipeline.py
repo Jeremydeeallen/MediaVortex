@@ -11,6 +11,10 @@ from Features.AudioNormalization.Repositories.AudioComplianceRulesRepository imp
 from Features.AudioNormalization.Services.DemucsVocalIsolationService import DemucsVocalIsolationService
 
 
+# see audio-normalization.C44 -- a policy with no Dialog Boost track needs no premix: Demucs, premix and premix measurement are not run
+_NO_PREMIX = {'PremixWavPath': None, 'VocalsRmsDbfs': None, 'PremixI': None, 'PremixLra': None, 'PremixTp': None, 'PremixThresh': None}
+
+
 # directive: pre-encode-pipeline-parallel
 class _ThreadResult:
     def __init__(self):
@@ -33,8 +37,8 @@ class PreEncodeAudioPipeline:
         self._Report = ProgressReporter or (lambda Phase, Percent, Info: None)
 
     # directive: bug-0107-close | # see audio-normalization.ST2 -- pre-encode failure raises; the attempt fails and the file on disk is untouched (transcode.D2). No fallback command.
-    def Run(self, SourceFilePath, JobId, MediaFileId=None):
-        ScratchDir = LocalJoin(self.ScratchRoot, f"mv_audio_{JobId}")
+    def Run(self, SourceFilePath, JobId, MediaFileId=None, *, NeedsPremix):
+        ScratchDir = LocalJoin(self.ScratchRoot, f"mv_audio_{JobId}") if NeedsPremix else None
         R = self._RulesRepo.GetRules()
         SourceBox = _ThreadResult()
         SourceThread = threading.Thread(
@@ -45,7 +49,7 @@ class PreEncodeAudioPipeline:
         )
         SourceThread.start()
         try:
-            ChainResult = self._RunDemucsChain(SourceFilePath, ScratchDir, R)
+            ChainResult = self._RunDemucsChain(SourceFilePath, ScratchDir, R) if NeedsPremix else _NO_PREMIX
         except Exception:
             SourceThread.join()
             self.Cleanup(ScratchDir)

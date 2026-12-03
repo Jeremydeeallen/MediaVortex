@@ -440,8 +440,7 @@ class ProcessTranscodeQueueService:
                 pass
         VariantPreAudio = AudioPreEncodeFacade.Prepare(
             FfmpegPath=self.FFmpegPath, InputPath=EffectiveInputPath,
-            JobId=getattr(Job, 'Id', 'unknown'), ProgressReporter=_VariantProgress,
-            MediaFileId=getattr(MediaFile, 'Id', None),
+            JobId=getattr(Job, 'Id', 'unknown'), MediaFile=MediaFile, ProgressReporter=_VariantProgress,
         )
         AudioPreEncodeFacade.EnrichContext(TranscodingSettings, VariantPreAudio)
 
@@ -585,8 +584,9 @@ class ProcessTranscodeQueueService:
         if not ChecksumOutcome['Success']:
             return ChecksumOutcome['ErrorMessage']
         if PlanFactory().FromProcessingMode(Job.ProcessingMode).AudioOp == 'Reencode':
+            from Features.AudioNormalization.AudioPolicyTracks import EmitsDialogBoostFor
             from Features.AudioNormalization.Services import AudioPreEncodeFacade
-            if not AudioPreEncodeFacade.WasDialogBoostEmitted(TranscodeAttemptId):
+            if EmitsDialogBoostFor(self.DatabaseManager.GetMediaFileById(Job.MediaFileId)) and not AudioPreEncodeFacade.WasDialogBoostEmitted(TranscodeAttemptId):
                 return f"{Job.ProcessingMode} produced no Dialog Boost track"
         return None
 

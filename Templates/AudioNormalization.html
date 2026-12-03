@@ -161,6 +161,18 @@
         <div id="Ac_Msg" class="small ms-2"></div>
       </div>
 
+      <div class="card mb-3">
+        <div class="card-header"><strong>Audio per library</strong></div>
+        <div class="card-body">
+          <div class="small text-muted mb-2">Which tracks an Audio job writes for files in each library, and the loudness target of the Original track. "Original only" writes one normalized track, no Dialog Boost, no vocal separation. A library without its own row uses the global policy. Saving recomputes audio compliance for every file.</div>
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Library</th><th>Tracks</th><th>Original target (LUFS)</th><th>Source</th><th></th></tr></thead>
+            <tbody id="LibAudio_Body"><tr><td colspan="5" class="text-muted">Loading...</td></tr></tbody>
+          </table>
+          <div id="LibAudio_Msg" class="small mt-2"></div>
+        </div>
+      </div>
+
       <div class="row g-3">
         <div class="col-md-6">
           <div class="card h-100">
@@ -289,7 +301,67 @@ async function LoadReview() {
   } catch (e) { document.getElementById('Ac_Review').textContent = 'Review load failed: ' + e; }
 }
 
+let LibAudioGlobal = null;
+
+function LibAudioEsc(S) { const D = document.createElement('div'); D.textContent = S == null ? '' : String(S); return D.innerHTML; }
+
+async function LoadLibraryAudio() {
+  const Msg = document.getElementById('LibAudio_Msg');
+  try {
+    const [Rr, Sr] = await Promise.all([fetch('/api/StorageRoots'), fetch('/api/AudioNormalization/Settings')]);
+    const Rj = await Rr.json();
+    const Sj = await Sr.json();
+    if (!Rj.Success || !Sj.Success) { Msg.textContent = 'Load failed: ' + (Rj.Message || Sj.Message); Msg.className = 'small mt-2 text-danger'; return; }
+    const Rows = Sj.Data.Rows || [];
+    LibAudioGlobal = Rows.find(R => R.Scope === 'global');
+    const Body = document.getElementById('LibAudio_Body');
+    Body.innerHTML = '';
+    (Rj.Data.StorageRoots || []).forEach(Root => {
+      const Own = Rows.find(R => R.Scope === 'library' && String(R.ScopeKey) === String(Root.Id));
+      const Policy = Own || LibAudioGlobal;
+      const Tracks = Policy.EmitTracks || [];
+      const Boost = Tracks.some(T => T.Label === 'Dialog Boost');
+      const Original = Tracks.find(T => T.Label === 'Original');
+      const Tr = document.createElement('tr');
+      Tr.innerHTML =
+        '<td>' + LibAudioEsc(Root.Name) + '</td>' +
+        '<td><select class="form-select form-select-sm" id="LibAudio_Tracks_' + Root.Id + '">' +
+          '<option value="boost"' + (Boost ? ' selected' : '') + '>Original + Dialog Boost</option>' +
+          '<option value="original"' + (Boost ? '' : ' selected') + '>Original only</option></select></td>' +
+        '<td><input type="number" step="0.5" class="form-control form-control-sm" id="LibAudio_Lufs_' + Root.Id + '" value="' + LibAudioEsc(Original ? Original.TargetLufs : '') + '"></td>' +
+        '<td class="small text-muted">' + (Own ? 'library' : 'global') + '</td>' +
+        '<td><button class="btn btn-sm btn-primary" data-root="' + Root.Id + '">Save</button></td>';
+      Tr.querySelector('button').addEventListener('click', () => SaveLibraryAudio(Root.Id));
+      Body.appendChild(Tr);
+    });
+  } catch (e) { Msg.textContent = 'Load failed: ' + e; Msg.className = 'small mt-2 text-danger'; }
+}
+
+async function SaveLibraryAudio(RootId) {
+  const Msg = document.getElementById('LibAudio_Msg');
+  const Lufs = parseFloat(document.getElementById('LibAudio_Lufs_' + RootId).value);
+  const WantBoost = document.getElementById('LibAudio_Tracks_' + RootId).value === 'boost';
+  if (isNaN(Lufs)) { Msg.textContent = 'Enter a target LUFS.'; Msg.className = 'small mt-2 text-danger'; return; }
+  const G = LibAudioGlobal;
+  const GlobalOriginal = (G.EmitTracks || []).find(T => T.Label === 'Original');
+  const GlobalBoost = (G.EmitTracks || []).find(T => T.Label === 'Dialog Boost');
+  const Original = Object.assign({}, GlobalOriginal, { TargetLufs: Lufs, IsDefaultTrack: !WantBoost });
+  const EmitTracks = WantBoost ? [Original, Object.assign({}, GlobalBoost)] : [Original];
+  const Body = {
+    Scope: 'library', ScopeKey: String(RootId), Enabled: true, TargetLra: G.TargetLra,
+    LoudnessTolerance: G.LoudnessTolerance, EmitTracks: EmitTracks, UngainablePolicy: G.UngainablePolicy,
+    EnableSpeechLanguageDetection: G.EnableSpeechLanguageDetection, LanguageDefault: G.LanguageDefault,
+    PreVerticalReNormalizePolicy: G.PreVerticalReNormalizePolicy,
+  };
+  const R = await fetch('/api/AudioNormalization/Settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Body) });
+  const J = await R.json();
+  Msg.textContent = J.Success ? J.Message : ('Save failed: ' + J.Message);
+  Msg.className = 'small mt-2 ' + (J.Success ? 'text-success' : 'text-danger');
+  if (J.Success) LoadLibraryAudio();
+}
+
 LoadAudioRules();
+LoadLibraryAudio();
 LoadDashboard();
 LoadReview();
 </script>

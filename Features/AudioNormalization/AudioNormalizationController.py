@@ -154,8 +154,14 @@ class AudioNormalizationController:
                     Body.get('LanguageDefault', 'eng'),
                     ValidatePreVerticalPolicy(Body.get('PreVerticalReNormalizePolicy', 'lazy')),
                 )
+                from Features.AudioNormalization.AudioPolicyTracks import AudioPolicyTracksError, OriginalTargetLufs
+                try:
+                    OriginalTargetLufs(Body)
+                except AudioPolicyTracksError as PolicyEx:
+                    return jsonify({'Success': False, 'Message': str(PolicyEx), 'Data': {}}), 400
                 DatabaseService().ExecuteNonQuery(UPSERT_POLICY_SQL, Args)
-                return jsonify({'Success': True, 'Message': 'Saved', 'Data': {}})
+                _SpawnAudioBackfill()  # see audio-normalization.C44 -- writer-owns-cascade: the policy feeds AudioVertical
+                return jsonify({'Success': True, 'Message': 'Saved; audio compliance recompute started', 'Data': {}})
             except Exception as Ex:
                 LoggingService.LogException("Failed upserting audio policy", Ex,
                                             "AudioNormalizationController", "upsert_settings")

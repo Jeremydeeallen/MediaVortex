@@ -131,6 +131,10 @@
     "Enabled": true,
     "TargetLra": null,
     "LoudnessTolerance": 3.0,
+    "EmitTracks": [
+      {"BitDepth": 16, "Bitrate": 128, "Channels": "source", "Codec": "aac", "IsDefaultTrack": false, "Label": "Original", "LanguageFilter": "keep-all", "SampleRateHz": 48000, "TargetLra": null, "TargetLufs": -23},
+      {"BitDepth": 16, "Bitrate": 128, "Channels": "source", "Codec": "aac", "IsDefaultTrack": true, "Label": "Dialog Boost", "LanguageFilter": "keep-all", "SampleRateHz": 48000, "TargetLra": 11, "TargetLufs": -23}
+    ],
     "UngainablePolicy": "limiter",
     "EnableSpeechLanguageDetection": false,
     "LanguageDefault": "eng",

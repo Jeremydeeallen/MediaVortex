@@ -1,3 +1,4 @@
+import json
 from typing import List, Optional, Tuple
 
 from Core.Database.DatabaseService import DatabaseService
@@ -5,6 +6,7 @@ from Core.Logging.LoggingService import LoggingService
 from Features.MediaFile.Domain.MediaFileScope import IsAudioOnlyContainer
 from Repositories.DatabaseManager import DatabaseManager
 from Features.AudioNormalization.AudioPolicyAdmissionGate import AudioPolicyAdmissionGate
+from Features.AudioNormalization.AudioPolicyTracks import EmitsDialogBoost, LoudnessTolerance, OriginalTargetLufs
 
 
 # directive: transcode-flow-canonical -- C33
@@ -49,9 +51,21 @@ class AudioVertical:
         Decision = self._Gate.AdmitOrDefer(Mf)
         if Decision.Outcome != 'admitted':
             return (None, Decision.DeferReason)
-        if getattr(Mf, 'HasDialogBoostTrack', None) is True:
+        Policy = json.loads(Decision.PolicyJson)
+        if EmitsDialogBoost(Policy):
+            if getattr(Mf, 'HasDialogBoostTrack', None) is True:
+                return (True, None)
+            return (False, 'no_dialog_boost')
+        return self._EvaluateLoudness(Mf, OriginalTargetLufs(Policy), LoudnessTolerance(Policy))
+
+    # see audio-normalization.C44 -- a policy without Dialog Boost judges the file's measured loudness against the Original target
+    def _EvaluateLoudness(self, Mf, TargetLufs, Tolerance):
+        Measured = getattr(Mf, 'SourceIntegratedLufs', None)
+        if Measured is None:
+            return (None, 'missing_input:SourceIntegratedLufs')
+        if abs(float(Measured) - TargetLufs) <= Tolerance:
             return (True, None)
-        return (False, 'no_dialog_boost')
+        return (False, f'loudness:{float(Measured):.1f}!={TargetLufs:.1f}+-{Tolerance:.1f}')
 
     # directive: compliance-reason-full-library-recompute -- batch orchestrator isolates per-row so one bad row does not abort a batch; Evaluate stays fail-loud
     def RecomputeFor(self, MediaFileIds: List[int]) -> None:

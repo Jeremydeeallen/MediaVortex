@@ -63,7 +63,7 @@ class TestSourceMeasureCacheHit(unittest.TestCase):
         Cached = (-22.5, 6.4, -2.1, -34.0)
         with patch('Features.MediaFiles.MediaFilesRepository.MediaFilesRepository') as MockRepoCls:
             MockRepoCls.return_value.GetSourceLoudness.return_value = Cached
-            Result = P.Run('/src/movie.mkv', JobId=1, MediaFileId=42)
+            Result = P.Run('/src/movie.mkv', JobId=1, MediaFileId=42, NeedsPremix=True)
         self.assertEqual(Demucs.MeasureSourceLoudnormCallCount, 0)
         self.assertEqual(Result['SourceMeasuredI'], -22.5)
         self.assertEqual(Result['SourceMeasuredLra'], 6.4)
@@ -76,7 +76,7 @@ class TestSourceMeasureCacheHit(unittest.TestCase):
         P = _BuildPipeline(Demucs)
         with patch('Features.MediaFiles.MediaFilesRepository.MediaFilesRepository') as MockRepoCls:
             MockRepoCls.return_value.GetSourceLoudness.return_value = None
-            Result = P.Run('/src/movie.mkv', JobId=2, MediaFileId=42)
+            Result = P.Run('/src/movie.mkv', JobId=2, MediaFileId=42, NeedsPremix=True)
         self.assertEqual(Demucs.MeasureSourceLoudnormCallCount, 1)
         self.assertEqual(Result['SourceMeasuredI'], -24.9)
         self.assertEqual(Result['SourceMeasuredLra'], 7.1)
@@ -87,7 +87,7 @@ class TestSourceMeasureCacheHit(unittest.TestCase):
     def test_no_media_file_id_runs_ffmpeg(self):
         Demucs = _FakeDemucs()
         P = _BuildPipeline(Demucs)
-        Result = P.Run('/src/movie.mkv', JobId=3, MediaFileId=None)
+        Result = P.Run('/src/movie.mkv', JobId=3, MediaFileId=None, NeedsPremix=True)
         self.assertEqual(Demucs.MeasureSourceLoudnormCallCount, 1)
         self.assertEqual(Result['SourceMeasuredI'], -24.9)
 
@@ -95,7 +95,7 @@ class TestSourceMeasureCacheHit(unittest.TestCase):
     def test_signature_backward_compat(self):
         Demucs = _FakeDemucs()
         P = _BuildPipeline(Demucs)
-        Result = P.Run('/src/movie.mkv', JobId=4)
+        Result = P.Run('/src/movie.mkv', JobId=4, NeedsPremix=True)
         self.assertEqual(Demucs.MeasureSourceLoudnormCallCount, 1)
         self.assertIsNotNone(Result['SourceMeasuredI'])
 

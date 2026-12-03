@@ -8,13 +8,14 @@ _PREMIX_KEYS = ('DemucsPremixPath', 'VocalsRmsDbfs', 'PremixMeasuredI', 'PremixM
 
 
 # directive: label-decides-command | # see audio-normalization.C8
-def Prepare(FfmpegPath, InputPath, JobId, ProgressReporter=None, MediaFileId=None):
+def Prepare(FfmpegPath, InputPath, JobId, MediaFile, ProgressReporter=None):
     if not InputPath:
         return None
+    from Features.AudioNormalization.AudioPolicyTracks import EmitsDialogBoostFor
     from Features.AudioNormalization.Services.PreEncodeAudioPipeline import PreEncodeAudioPipeline
     return PreEncodeAudioPipeline(
         FfmpegPath=FfmpegPath, PythonExe=sys.executable, ProgressReporter=ProgressReporter,
-    ).Run(InputPath, JobId, MediaFileId=MediaFileId)
+    ).Run(InputPath, JobId, MediaFileId=getattr(MediaFile, 'Id', None), NeedsPremix=EmitsDialogBoostFor(MediaFile))
 
 
 # directive: audio-dialog-boost-real | # see audio-normalization.C8
