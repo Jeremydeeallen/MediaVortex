@@ -302,6 +302,8 @@ def Run(Args):
     _Say(f"outcome: {Outcome['Outcome']}")
     if Outcome['Outcome'] in ('complete', 'audiofix_not_replaced', 'transcode_not_replaced') and Outcome['Transcode'] and Outcome['Transcode']['FileReplaced']:
         Compare(Db, W, Args.media_file_id, Args.backup_root)
+    elif Outcome['Outcome'] == 'timeout':
+        _Say(f"still running; resume with: py Scripts/Harness/ReplaceFlowHarness.py wait {Args.media_file_id} then compare")
     else:
         _Say("source untouched; nothing to compare. Check for a rejected .ip next to the source.")
     return 0 if Outcome['Outcome'] == 'complete' else 1
