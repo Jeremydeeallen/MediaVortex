@@ -3,6 +3,7 @@
 .claude/*.lock
 .claude/.session-state.json
 .claude/.standards-overrides.log
+.claude/.task-delegation-on
 
 # Log files
 *.log
