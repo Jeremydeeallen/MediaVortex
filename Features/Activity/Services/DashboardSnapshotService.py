@@ -9,9 +9,8 @@ from Features.Activity.Models.DashboardSnapshot import DashboardSnapshot
 from Features.Activity.Services.ProgressSmoothingService import ProgressSmoothingService
 
 
-# directive: transcode-flow-canonical | # see transcode.ST7
+# see activity.C2 -- bytes freed (source minus projected output): positive = space saved, negative only if the output is projected larger; no target kbps (Remux / AudioFix) -> None
 def _EstimateSavings(SourceSizeBytes, SourceVideoKbps, TargetVideoKbps):
-    """Negative => size shrink. Non-encode modes have no matching Profiles row so TargetVideoKbps is NULL and the guard returns None -- no per-Mode branch needed."""
     if not SourceSizeBytes or not SourceVideoKbps or not TargetVideoKbps:
         return None
     try:
@@ -23,7 +22,7 @@ def _EstimateSavings(SourceSizeBytes, SourceVideoKbps, TargetVideoKbps):
     if SrcKbps <= 0:
         return None
     TargetBytes = int(SrcBytes * (TgtKbps / SrcKbps))
-    return TargetBytes - SrcBytes
+    return SrcBytes - TargetBytes
 
 
 # directive: activity-dashboard-solid | # see activity-dashboard-solid.C1

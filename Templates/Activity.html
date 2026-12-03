@@ -132,7 +132,7 @@ function FormatProgress(P) { return (P == null || P === '') ? '-' : (Number(P).t
 function FormatSavingsBytes(B) {
   if (B == null || B === '') return '-';
   var N = Number(B); if (!isFinite(N)) return '-';
-  var Sign = N < 0 ? '-' : '+';
+  var Sign = N < 0 ? '-' : '';
   var MB = Math.abs(N) / 1048576;
   return Sign + (MB >= 1024 ? (MB/1024).toFixed(2) + ' GB' : MB.toFixed(0) + ' MB');
 }
