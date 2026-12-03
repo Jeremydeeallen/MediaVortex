@@ -319,6 +319,7 @@ The deploy verifies the worker reaches Online. The per-step behavior that produc
 ## Server Release (`ST7`)
 
 ```bash
+py deploy/release.py                     # the normal release: refuses a dirty tree or HEAD != origin/main, then deploy-server.py, then deploy-fleet.py, all under venv/ python
 py deploy/deploy-server.py               # release CI-green origin/main
 py deploy/deploy-server.py --sha <sha>   # release a specific commit already on origin/main
 py deploy/deploy-server.py --rollback    # re-release the sha the last OK server deploy replaced

@@ -20,7 +20,8 @@ MediaVortex: Python/Flask media transcoding system. Scans files, runs FFmpeg, in
 ```bash
 py StartMediaVortex.py                              # start local WorkerService
 py StopMediaVortex.py                               # stop local services
-py deploy/deploy-server.py                          # release origin/main to the farm WebService (--rollback)
+py deploy/release.py                                # release origin/main: farm WebService, then every Enabled worker (venv python)
+py deploy/deploy-server.py                          # server only (--rollback)
 py -m pytest Tests/Contract/                        # all contract tests
 py -m pytest Tests/Contract/TestQueueGet.py         # single test
 py Scripts/SQLScripts/QueryDatabase.py tables       # list tables
