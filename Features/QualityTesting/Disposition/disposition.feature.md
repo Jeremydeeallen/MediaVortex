@@ -31,7 +31,7 @@ C5. **Terminal-disposition cleanup is centralized + policy-driven.** `Dispositio
 | S1 | `ProcessTranscodeQueueService.DispatchDisposition -> DispositionDispatcher.Dispatch` | `ProcessTranscodeQueueService` (or `QualityTestingBusinessService._RunVMAFTest`/`SkipQualityTest`) | `(TranscodeAttemptId: int)` | `Dispatch -> DispositionResult` (legacy return-shape at boundary) | `Tests/Contract/TestDispositionDispatcher.py` |
 | S2 | `DispositionDispatcher -> PostTranscodeDispositionDecider.Decide` | Dispatcher projects row + gate config | `(Attempt: Dict, GateConfig: Dict)` | `Decider.Decide -> Disposition` VO | `Tests/Contract/TestDispositionDecider.py` |
 | S3 | `Dispatcher._CommitDisposition -> DB UPDATE` | Dispatcher | `UPDATE TranscodeAttempts SET Disposition, DispositionReason, DispositionDecidedAt WHERE Id=...` | Idempotent on re-dispatch (cached check at S1) | Log entry: `Disposition for TranscodeAttempt <id>: <Action> (Reason=<Reason>) inputs={...}` |
-| S4 | `Terminal disposition -> AttemptCleanupService.Cleanup` | Dispatcher | `(TranscodeAttemptId: int)` for Action in (Reject, Requeue) unless `RetainInprogressPolicy.ShouldRetain(Reason)` | `DELETE FROM TemporaryFilePaths WHERE TranscodeAttemptId = ...` | `SELECT COUNT(*) FROM TemporaryFilePaths tfp JOIN TranscodeAttempts ta ON ta.Id = tfp.TranscodeAttemptId WHERE ta.Disposition IN ('Reject','Requeue') AND ta.DispositionReason NOT IN ('TestMode')` -> 0 |
+| S4 | `Terminal disposition -> AttemptCleanupService.Cleanup` | Dispatcher | `(TranscodeAttemptId: int)` for Action in (Reject, Requeue) unless `RetainInprogressPolicy.ShouldRetain(Reason)` | staged `.ip` at the row's `OutputStorageRootId` + `OutputRelativePath` (worker-resolved) deleted if on disk, then `DELETE FROM TemporaryFilePaths WHERE TranscodeAttemptId = ...`; a placed `-mv` output is never touched | `Tests/Contract/TestAttemptCleanupService.py`; `SELECT COUNT(*) FROM TemporaryFilePaths tfp JOIN TranscodeAttempts ta ON ta.Id = tfp.TranscodeAttemptId WHERE ta.Disposition IN ('Reject','Requeue') AND ta.DispositionReason NOT IN ('TestMode')` -> 0 |
 | S5 | `Requeue -> NextTierAdjuster` | Dispatcher `_EnforceQualityCeiling` on Requeue outcomes | `(CurrentProfileName)` | `NextTierProfile` or None (ceiling); Ceiling folds Requeue -> Reject/QualityCeilingReached | `TestNextTierAdjuster.py` |
 
 ## Status
@@ -45,7 +45,7 @@ ACTIVE. Escalation on Requeue is tier-ladder-driven via `NextTierAdjuster`.
 | `Features/QualityTesting/Disposition/Disposition.py` | C1 value object |
 | `Features/QualityTesting/Disposition/PostTranscodeDispositionDecider.py` | C2 pure-function decider |
 | `Features/QualityTesting/Disposition/RetryBudgetService.py` | C3 DB-fresh retry budget (counts Disposition='Requeue') |
-| `Features/QualityTesting/Disposition/AttemptCleanupService.py` | C5 TFP cleanup chokepoint |
+| `Features/QualityTesting/Disposition/AttemptCleanupService.py` | C5 staged-file + TFP cleanup chokepoint |
 | `Features/QualityTesting/Disposition/DispositionDispatcher.py` | C4 orchestrator |
 | `Features/TranscodeJob/Adjustments/NextTierAdjustmentCalculator.py` | S5 tier-ladder escalation |
 | `Features/QualityTesting/PostTranscodeDispositionService.py` | facade preserving backward compat |
