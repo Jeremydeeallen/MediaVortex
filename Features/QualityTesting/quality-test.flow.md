@@ -99,7 +99,7 @@ Stage-transition data contracts. Intra-feature seams live in `Features/QualityTe
 - `VmafCommandComposer.Build` returns ffmpeg argv (distorted first -> `[0:v]->[dist]`; reference second -> `[1:v]->[ref]`; optional `-ss`; `-f null` tail). See `QualityTesting.feature.md` C11c.
 - Optional `-ss <StartTime>` from `TranscodeAttempts.StartTime`.
 - `QualityTestResults.FFmpegCommand` populated pre-run for audit.
-- `ExecuteFFmpegWithProgress(command, ProgressId, JobDetails)` spawns ffmpeg; `MonitorVMAFProgress` thread parses stderr `frame=` lines and updates `QualityTestProgress.(CurrentFps, AverageFps, EtaSeconds, ProgressPercentage, CurrentStep)`: `ProgressPercentage = min(99, frame / MediaFiles.TotalFrames)`, `EtaSeconds = (TotalFrames - frame) / AverageFps`; NULL TotalFrames -> no ETA, never an estimate. Verification: `Tests/Contract/TestQualityTestProgressEta.py`.
+- `ExecuteFFmpegWithProgress(command, ProgressId, JobDetails)` spawns ffmpeg; `MonitorVMAFProgress` thread parses stderr `frame=` lines and records raw facts only: `QualityTestProgress.(CurrentFrame, CurrentFps, CurrentTime, ProcessingSpeed, CurrentStep, UpdatedAt)`. Progress and ETA are derived at read time by `QualityTestRepository.GetRunningQualityTestProgress` (WebService): `ProgressPercentage = min(99, CurrentFrame / MediaFiles.TotalFrames)`, `EtaSeconds = (TotalFrames - CurrentFrame) / (CurrentFrame / (UpdatedAt - StartTime)) - (now - UpdatedAt)`; NULL TotalFrames -> no estimate. A WebService release changes the estimate with no worker drain. Verification: `Tests/Contract/TestQualityTestProgressEta.py`.
 
 **Tables written:** `QualityTestResults.FFmpegCommand`, continuous `QualityTestProgress` updates.
 

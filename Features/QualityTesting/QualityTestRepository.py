@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from Core.Database.BaseRepository import BaseRepository
 from Core.Logging.LoggingService import LoggingService
 from Features.QualityTesting.Models.QualityTestResultModel import QualityTestResultModel
+from Features.QualityTesting.QualityTestEstimate import EstimateProgress
 # directive: path-schema-migration | # see path.S8
 from Core.Path.Path import Path, PathError
 from Core.Path.PathStorageRoots import GetStorageRoots, GetPrefixMap
@@ -409,12 +410,15 @@ class QualityTestRepository(BaseRepository):
                 "qtp.CurrentFps, qtp.AverageFps, qtp.EtaSeconds, "
                 "qtq.OriginalFilePath, qtq.TranscodedFilePath, qtq.LocalSourcePath, "
                 "ta.StorageRootId AS TaStorageRootId, ta.RelativePath AS TaRelativePath, "
-                "ta.OldSizeBytes, ta.NewSizeBytes "
+                "ta.OldSizeBytes, ta.NewSizeBytes, mf.TotalFrames, "
+                "EXTRACT(EPOCH FROM (qtp.UpdatedAt - qtp.StartTime)) AS RunSeconds, "
+                "EXTRACT(EPOCH FROM ((NOW() AT TIME ZONE 'UTC') - qtp.UpdatedAt)) AS SecondsSinceUpdate "
                 "FROM ActiveJobs aj "
                 "LEFT JOIN QualityTestingQueue qtq ON qtq.Id = aj.QueueId "
                 "LEFT JOIN QualityTestProgress qtp "
                 "ON qtp.TranscodeAttemptId = qtq.TranscodeAttemptId AND qtp.Status = 'Processing' "
                 "LEFT JOIN TranscodeAttempts ta ON ta.Id = qtq.TranscodeAttemptId "
+                "LEFT JOIN MediaFiles mf ON mf.Id = ta.MediaFileId "
                 "WHERE aj.ServiceName = 'QualityTestService' "
                 "AND aj.Status IN ('Running','Claimed') "
                 "ORDER BY aj.StartedAt DESC"
@@ -425,6 +429,8 @@ class QualityTestRepository(BaseRepository):
                 TaFilePath = _SafeCanonical(Row.get("TaStorageRootId"), Row.get("TaRelativePath"))
                 OriginalPath = Row.get("OriginalFilePath") or TaFilePath
                 FileName = ntpath.basename(OriginalPath) if OriginalPath else f"TranscodeAttempt_{Row['TranscodeAttemptId']}"
+                Percent, EtaSeconds = EstimateProgress(Row.get("CurrentFrame"), Row.get("TotalFrames"),
+                                                       Row.get("RunSeconds"), Row.get("SecondsSinceUpdate"))  # see quality-test.flow.md ST4
                 Results.append({
                     "Id": Row.get("Id"),
                     "TranscodeAttemptId": Row["TranscodeAttemptId"],
@@ -433,7 +439,7 @@ class QualityTestRepository(BaseRepository):
                     "ClaimedAt": Row.get("ClaimedAt"),
                     "ClaimAgeSec": Row.get("ClaimAgeSec"),
                     "Status": Row.get("Status"),
-                    "ProgressPercentage": Row.get("ProgressPercentage"),
+                    "ProgressPercentage": Percent,
                     "CurrentStep": Row.get("CurrentStep"),
                     "CurrentFrame": Row.get("CurrentFrame"),
                     "CurrentTime": Row.get("CurrentTime"),
@@ -443,7 +449,7 @@ class QualityTestRepository(BaseRepository):
                     "UpdatedAt": Row.get("UpdatedAt"),
                     "CurrentFps": Row.get("CurrentFps"),
                     "AverageFps": Row.get("AverageFps"),
-                    "EtaSeconds": Row.get("EtaSeconds"),
+                    "EtaSeconds": EtaSeconds,
                     "FileName": FileName,
                     "OriginalFilePath": OriginalPath,
                     "TranscodedFilePath": Row.get("TranscodedFilePath"),

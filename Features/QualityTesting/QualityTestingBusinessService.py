@@ -987,60 +987,35 @@ class QualityTestingBusinessService:
             # Let it fail - don't run a second FFmpeg process
             raise
 
-    # directive: nvenc-rate-anchored-remediation | # see quality-test.flow.md ST4 -- progress = frame / source TotalFrames; ETA = remaining frames / average fps
+    # directive: nvenc-rate-anchored-remediation | # see quality-test.flow.md ST4 -- the worker records raw ffmpeg facts only; progress and ETA are derived at read time
     def MonitorVMAFProgress(self, ProgressId: int, Process: subprocess.Popen, JobDetails: dict = None):
-        """Parse ffmpeg frame lines and write QualityTestProgress; no ETA when the source has no TotalFrames."""
+        """Parse ffmpeg frame lines and record the raw facts on QualityTestProgress."""
         try:
-            TotalFrames = self._SourceTotalFrames(JobDetails.get('TranscodeAttemptId') if JobDetails else None)
-            State = {'Start': time.time(), 'StartFrame': None}
             while Process.poll() is None:
                 Line = Process.stdout.readline()
                 if Line:
-                    self._RecordProgressLine(ProgressId, Line.strip(), TotalFrames, State)
+                    self._RecordProgressLine(ProgressId, Line.strip())
             try:
                 if Process.poll() is None:
                     for Line in (Process.stdout.read() or '').splitlines():
                         if Line.strip():
-                            self._RecordProgressLine(ProgressId, Line.strip(), TotalFrames, State)
+                            self._RecordProgressLine(ProgressId, Line.strip())
             except (ValueError, OSError):
                 pass
         except Exception as e:
             LoggingService.LogException("Exception monitoring VMAF progress", e, "QualityTestingBusinessService", "MonitorVMAFProgress")
 
-    # see quality-test.flow.md ST4 -- the frame count the VMAF run walks is the source's
-    def _SourceTotalFrames(self, TranscodeAttemptId) -> Optional[int]:
-        if not TranscodeAttemptId:
-            return None
-        Rows = self.DatabaseManager.DatabaseService.ExecuteQuery(
-            "SELECT mf.TotalFrames FROM TranscodeAttempts ta JOIN MediaFiles mf ON mf.Id = ta.MediaFileId WHERE ta.Id = %s",
-            (TranscodeAttemptId,),
-        )
-        Value = Rows[0].get('TotalFrames') if Rows else None
-        return int(Value) if Value else None
-
     # see quality-test.flow.md ST4
-    def _RecordProgressLine(self, ProgressId: int, Line: str, TotalFrames: Optional[int], State: dict) -> None:
+    def _RecordProgressLine(self, ProgressId: int, Line: str) -> None:
         Data = self.ParseFFmpegProgressLine(Line)
         if not Data or not ProgressId or Data['current_frame'] <= 0:
             return
-        Frame = Data['current_frame']
-        if State['StartFrame'] is None:
-            State['StartFrame'] = Frame
-        Elapsed = time.time() - State['Start']
-        AvgFps = ((Frame - State['StartFrame']) / Elapsed) if Elapsed > 0.5 else None
-        Percent, EtaSec = FrameProgress(Frame, TotalFrames, AvgFps)
-        self.UpdateProgressRecord(
-            ProgressId,
-            "Processing",
-            Percent,
-            f"Processing VMAF analysis - {Data['fps']:.1f} fps",
-            ETA=FormatEta(EtaSec),
-            CurrentFrame=Frame,
-            CurrentTime=Data['current_time'],
-            ProcessingSpeed=f"{Data['speed']:.2f}x",
-            CurrentFps=Data['fps'] or None,
-            AverageFps=AvgFps,
-            EtaSeconds=EtaSec,
+        self.DatabaseManager.DatabaseService.ExecuteNonQuery(
+            "UPDATE QualityTestProgress SET CurrentFrame = %s, CurrentFps = %s, CurrentTime = %s, ProcessingSpeed = %s, "
+            "CurrentStep = %s, UpdatedAt = %s WHERE Id = %s",
+            (Data['current_frame'], Data['fps'] or None, Data['current_time'], f"{Data['speed']:.2f}x",
+             f"Processing VMAF analysis - {Data['fps']:.1f} fps",
+             datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'), ProgressId),
         )
 
     # directive: nvenc-rate-anchored-remediation
@@ -1716,20 +1691,3 @@ class QualityTestingBusinessService:
             LoggingService.LogException("Error cancelling active quality test", e,
                                       "QualityTestingBusinessService", "CancelActiveQualityTest")
             return {"Success": False, "Message": str(e)}
-
-
-# see quality-test.flow.md ST4 -- pure: (frame, total, average fps) -> (percent 0-99, ETA seconds or None)
-def FrameProgress(Frame: int, TotalFrames: Optional[int], AvgFps: Optional[float]):
-    if not TotalFrames:
-        return 0, None
-    Percent = min(99, int(Frame * 100 / TotalFrames))
-    if not AvgFps or AvgFps <= 0:
-        return Percent, None
-    return Percent, max(0, int((TotalFrames - Frame) / AvgFps))
-
-
-# see quality-test.flow.md ST4
-def FormatEta(EtaSeconds: Optional[int]) -> str:
-    if EtaSeconds is None:
-        return ''
-    return f"{EtaSeconds // 3600:02d}:{EtaSeconds % 3600 // 60:02d}:{EtaSeconds % 60:02d}"
