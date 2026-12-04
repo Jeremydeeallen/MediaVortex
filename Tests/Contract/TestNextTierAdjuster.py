@@ -73,6 +73,25 @@ class TestNextTierAdjuster:
         assert Result.QualityTier == 4
         assert Result.Family == 'NVENC AV1 CANARY'
 
+    # see disposition.S5 -- tier-ladder profiles have NULL TargetResolutionCategory; escalation must still find Tier + 1
+    def test_null_target_escalates_null_safe(self):
+        Db = _MockDb(
+            CurrentRows=[{
+                'family': 'ANY', 'qualitytier': 2,
+                'contentclass': 'live_action', 'targetresolutioncategory': None,
+            }],
+            NextRows=[{
+                'id': 477, 'profilename': 'AV1 Tier 3 Better',
+                'family': 'ANY', 'qualitytier': 3,
+                'contentclass': 'live_action', 'targetresolutioncategory': None,
+            }],
+        )
+        Result = NextTierAdjuster(Db=Db).Get('AV1 Tier 2 Good')
+        assert Result is not None and Result.ProfileId == 477 and Result.QualityTier == 3
+        NextSql, NextParams = Db.ExecuteQuery.call_args_list[1][0]
+        assert 'IS NOT DISTINCT FROM' in NextSql
+        assert NextParams == ('ANY', 'live_action', None, 2)
+
 
 if __name__ == '__main__':
     sys.exit(pytest.main([__file__, '-v']))
