@@ -987,110 +987,64 @@ class QualityTestingBusinessService:
             # Let it fail - don't run a second FFmpeg process
             raise
 
-    # directive: nvenc-rate-anchored-remediation
+    # directive: nvenc-rate-anchored-remediation | # see quality-test.flow.md ST4 -- progress = frame / source TotalFrames; ETA = remaining frames / average fps
     def MonitorVMAFProgress(self, ProgressId: int, Process: subprocess.Popen, JobDetails: dict = None):
-        """Monitor VMAF progress and update database (using same pattern as TranscodeService).
-        Computes AverageFps and EtaSeconds as numeric columns so operator UIs
-        can render them without parsing the free-text CurrentStep / ETA strings.
-        """
+        """Parse ffmpeg frame lines and write QualityTestProgress; no ETA when the source has no TotalFrames."""
         try:
-            import time
-
-            _MonitorStart = time.time()
-            _StartFrame = None
-
+            TotalFrames = self._SourceTotalFrames(JobDetails.get('TranscodeAttemptId') if JobDetails else None)
+            State = {'Start': time.time(), 'StartFrame': None}
             while Process.poll() is None:
-                # Read output line by line
                 Line = Process.stdout.readline()
                 if Line:
-                    ProgressData = self.ParseFFmpegProgressLine(Line.strip(), JobDetails)
-                    if ProgressData and ProgressId:
-                        progress_percent = ProgressData.get('progress_percent', 0)
-                        current_time = ProgressData.get('current_time', '')
-                        current_frame = ProgressData.get('current_frame', 0)
-                        fps = ProgressData.get('fps', 0.0)
-                        speed = ProgressData.get('speed', 0.0)
-                        eta = ProgressData.get('eta', '')
-
-                        # Debug logging for ETA calculation
-                        if current_frame % 100 == 0:  # Log every 100 frames to avoid spam
-                            LoggingService.LogInfo(f"VMAF Progress - Frame: {current_frame}, Progress: {progress_percent:.1f}%, ETA: {eta}, Speed: {speed:.2f}x", "QualityTestingBusinessService", "MonitorVMAFProgress")
-
-                        # Update progress for every frame - real-time updates
-                        if current_frame > 0:
-                            # Track start frame for average-fps math (first observed frame).
-                            if _StartFrame is None:
-                                _StartFrame = current_frame
-                            Elapsed = time.time() - _MonitorStart
-                            AvgFps = ((current_frame - _StartFrame) / Elapsed) if Elapsed > 0.5 else None
-
-                            # Parse eta HH:MM:SS -> seconds for the numeric column.
-                            EtaSec = None
-                            if eta and eta not in ("Calculating...", ""):
-                                _Parts = eta.split(':')
-                                if len(_Parts) == 3:
-                                    try:
-                                        EtaSec = int(_Parts[0]) * 3600 + int(_Parts[1]) * 60 + int(_Parts[2])
-                                    except (TypeError, ValueError):
-                                        EtaSec = None
-
-                            current_step = f"Processing VMAF analysis - {fps:.1f} fps"
-                            processing_speed = f"{speed:.2f}x"
-
-                            self.UpdateProgressRecord(
-                                ProgressId,
-                                "Processing",
-                                int(progress_percent),
-                                current_step,
-                                ETA=eta,
-                                CurrentFrame=current_frame,
-                                CurrentTime=current_time,
-                                ProcessingSpeed=processing_speed,
-                                CurrentFps=fps if fps else None,
-                                AverageFps=AvgFps,
-                                EtaSeconds=EtaSec,
-                            )
-
-            # Read any remaining output (only if process is still running)
+                    self._RecordProgressLine(ProgressId, Line.strip(), TotalFrames, State)
             try:
                 if Process.poll() is None:
-                    RemainingOutput = Process.stdout.read()
-                    if RemainingOutput:
-                        Lines = RemainingOutput.split('\n')
-                        for Line in Lines:
-                            if Line.strip():
-                                ProgressData = self.ParseFFmpegProgressLine(Line.strip(), JobDetails)
-                                if ProgressData and ProgressId:
-                                    progress_percent = ProgressData.get('progress_percent', 0)
-                                    current_time = ProgressData.get('current_time', '')
-                                    current_frame = ProgressData.get('current_frame', 0)
-                                    fps = ProgressData.get('fps', 0.0)
-                                    speed = ProgressData.get('speed', 0.0)
-                                    eta = ProgressData.get('eta', '')
-
-                                    if current_frame > 0:
-                                        current_step = f"Processing VMAF analysis - {fps:.1f} fps"
-                                        processing_speed = f"{speed:.2f}x"
-
-                                        self.UpdateProgressRecord(
-                                            ProgressId,
-                                            "Processing",
-                                            int(progress_percent),
-                                            current_step,
-                                            ETA=eta,
-                                            CurrentFrame=current_frame,
-                                            CurrentTime=current_time,
-                                            ProcessingSpeed=processing_speed
-                                        )
+                    for Line in (Process.stdout.read() or '').splitlines():
+                        if Line.strip():
+                            self._RecordProgressLine(ProgressId, Line.strip(), TotalFrames, State)
             except (ValueError, OSError):
-                # Process stdout is closed, ignore
                 pass
-
         except Exception as e:
             LoggingService.LogException("Exception monitoring VMAF progress", e, "QualityTestingBusinessService", "MonitorVMAFProgress")
 
+    # see quality-test.flow.md ST4 -- the frame count the VMAF run walks is the source's
+    def _SourceTotalFrames(self, TranscodeAttemptId) -> Optional[int]:
+        if not TranscodeAttemptId:
+            return None
+        Rows = self.DatabaseManager.DatabaseService.ExecuteQuery(
+            "SELECT mf.TotalFrames FROM TranscodeAttempts ta JOIN MediaFiles mf ON mf.Id = ta.MediaFileId WHERE ta.Id = %s",
+            (TranscodeAttemptId,),
+        )
+        Value = Rows[0].get('TotalFrames') if Rows else None
+        return int(Value) if Value else None
+
+    # see quality-test.flow.md ST4
+    def _RecordProgressLine(self, ProgressId: int, Line: str, TotalFrames: Optional[int], State: dict) -> None:
+        Data = self.ParseFFmpegProgressLine(Line)
+        if not Data or not ProgressId or Data['current_frame'] <= 0:
+            return
+        Frame = Data['current_frame']
+        if State['StartFrame'] is None:
+            State['StartFrame'] = Frame
+        Elapsed = time.time() - State['Start']
+        AvgFps = ((Frame - State['StartFrame']) / Elapsed) if Elapsed > 0.5 else None
+        Percent, EtaSec = FrameProgress(Frame, TotalFrames, AvgFps)
+        self.UpdateProgressRecord(
+            ProgressId,
+            "Processing",
+            Percent,
+            f"Processing VMAF analysis - {Data['fps']:.1f} fps",
+            ETA=FormatEta(EtaSec),
+            CurrentFrame=Frame,
+            CurrentTime=Data['current_time'],
+            ProcessingSpeed=f"{Data['speed']:.2f}x",
+            CurrentFps=Data['fps'] or None,
+            AverageFps=AvgFps,
+            EtaSeconds=EtaSec,
+        )
+
     # directive: nvenc-rate-anchored-remediation
-    def ParseFFmpegProgressLine(self, line: str, JobDetails: dict = None) -> dict:
+    def ParseFFmpegProgressLine(self, line: str) -> dict:
         """Parse progress information from FFmpeg output line."""
         try:
             import re
@@ -1136,67 +1090,10 @@ class QualityTestingBusinessService:
                 # Remove 'x' from speed if present
                 speed = float(speed_str.rstrip('x'))
 
-                progress_percent = 0
-                eta = ""
-
-                # Try to parse time format (HH:MM:SS.mmm)
-                time_parts = current_time.split(':')
-                if len(time_parts) >= 3:
-                    try:
-                        hours = int(time_parts[0])
-                        minutes = int(time_parts[1])
-                        seconds = float(time_parts[2])
-                        total_seconds = hours * 3600 + minutes * 60 + seconds
-
-                        # Calculate progress percentage based on video duration
-                        if JobDetails:
-                            video_duration = self.GetVideoDuration(JobDetails)
-                            if video_duration > 0:
-                                progress_percent = min(95, (total_seconds / video_duration) * 100)
-
-                                # Calculate ETA based on processing speed and remaining time
-                                if speed > 0 and total_seconds > 0:
-                                    if progress_percent > 0:
-                                        # Estimate total time based on current progress and speed
-                                        estimated_total_time = total_seconds / (progress_percent / 100.0)
-                                        remaining_time = estimated_total_time - total_seconds
-
-                                        if remaining_time > 0:
-                                            eta_hours = int(remaining_time // 3600)
-                                            eta_minutes = int((remaining_time % 3600) // 60)
-                                            eta_seconds = int(remaining_time % 60)
-                                            eta = f"{eta_hours:02d}:{eta_minutes:02d}:{eta_seconds:02d}"
-                                            LoggingService.LogDebug(f"ETA calculated: {eta} (remaining_time: {remaining_time:.1f}s, total_time: {estimated_total_time:.1f}s)", "QualityTestingBusinessService", "ParseFFmpegProgressLine")
-                                        else:
-                                            eta = "00:00:01"  # Almost done
-                                    else:
-                                        # Very early in processing, use a rough estimate
-                                        eta = "Calculating..."
-                                else:
-                                    # Fallback ETA calculation
-                                    if total_seconds > 0:
-                                        # Rough estimate: assume VMAF takes 2-3x video duration
-                                        estimated_remaining = max(30, video_duration * 2 - total_seconds)
-                                        eta_hours = int(estimated_remaining // 3600)
-                                        eta_minutes = int((estimated_remaining % 3600) // 60)
-                                        eta_seconds = int(estimated_remaining % 60)
-                                        eta = f"{eta_hours:02d}:{eta_minutes:02d}:{eta_seconds:02d}"
-                                    else:
-                                        eta = "Calculating..."
-                            else:
-                                # Fallback: rough estimate based on time elapsed
-                                progress_percent = min(90, (total_seconds / 30) * 10)
-                                eta = "Calculating..."
-
-                    except (ValueError, IndexError):
-                        pass
-
                 return {
                     'current_frame': current_frame,
                     'fps': fps,
                     'current_time': current_time,
-                    'progress_percent': progress_percent,
-                    'eta': eta,
                     'quality': quality,
                     'size_kb': size_kb,
                     'bitrate': bitrate,
@@ -1678,68 +1575,6 @@ class QualityTestingBusinessService:
             LoggingService.LogException("Error updating transcode attempt replacement status", e, "QualityTestingBusinessService", "UpdateTranscodeAttemptReplacementStatus")
             return False
 
-    # directive: qualitytesting-uses-path | # see path.S5
-    def GetVideoDuration(self, JobDetails: dict) -> float:
-        if JobDetails and '_CachedVideoDuration' in JobDetails:
-            return JobDetails['_CachedVideoDuration']
-        Duration = self._ProbeVideoDuration(JobDetails)
-        if JobDetails is not None:
-            JobDetails['_CachedVideoDuration'] = Duration
-        return Duration
-
-    def _ProbeVideoDuration(self, JobDetails: dict) -> float:
-        try:
-            import subprocess
-            from Core.WorkerContext import WorkerContext
-            Wk = self._GetWorker()
-            Ctx = WorkerContext.TryCurrent()
-
-            local_path = None
-            attempt_id = JobDetails.get('TranscodeAttemptId') if JobDetails else None
-            if attempt_id:
-                try:
-                    Rows = self.DatabaseManager.DatabaseService.ExecuteQuery(
-                        "SELECT OutputStorageRootId, OutputRelativePath FROM TemporaryFilePaths WHERE TranscodeAttemptId = %s LIMIT 1",
-                        (attempt_id,),
-                    )
-                    if Rows:
-                        OutPath = Path.FromRow(Rows[0], Prefix="Output")
-                        if OutPath is not None:
-                            try:
-                                local_path = OutPath.Resolve(Wk)
-                            except PathError:
-                                local_path = None
-                except Exception:
-                    local_path = None
-            if not local_path:
-                local_path = JobDetails.get('TranscodedFilePath', '') if JobDetails else ''
-
-            if not local_path or not LocalExists(local_path):
-                return 0.0
-
-            ffprobe_path = Ctx.FFprobePath if Ctx and Ctx.FFprobePath else None
-            if not ffprobe_path or not LocalExists(ffprobe_path):
-                return 0.0
-
-            command = [
-                ffprobe_path,
-                "-v", "quiet",
-                "-show_entries", "format=duration",
-                "-of", "csv=p=0",
-                local_path
-            ]
-
-            result = subprocess.run(command, capture_output=True, text=True, timeout=10, creationflags=NoWindowFlags())
-
-            if result.returncode == 0 and result.stdout.strip():
-                return float(result.stdout.strip())
-
-            return 0.0
-
-        except Exception as e:
-            LoggingService.LogException(f"Error probing video duration for attempt {JobDetails.get('TranscodeAttemptId') if JobDetails else None}", e, "QualityTestingBusinessService", "_ProbeVideoDuration")
-            return 0.0
-
     # directive: nvenc-rate-anchored-remediation
     def SkipQualityTest(self, TranscodeAttemptId: int) -> dict:
         """Skip quality test for a transcode attempt and replace file immediately - handles both queued and running tests"""
@@ -1881,3 +1716,20 @@ class QualityTestingBusinessService:
             LoggingService.LogException("Error cancelling active quality test", e,
                                       "QualityTestingBusinessService", "CancelActiveQualityTest")
             return {"Success": False, "Message": str(e)}
+
+
+# see quality-test.flow.md ST4 -- pure: (frame, total, average fps) -> (percent 0-99, ETA seconds or None)
+def FrameProgress(Frame: int, TotalFrames: Optional[int], AvgFps: Optional[float]):
+    if not TotalFrames:
+        return 0, None
+    Percent = min(99, int(Frame * 100 / TotalFrames))
+    if not AvgFps or AvgFps <= 0:
+        return Percent, None
+    return Percent, max(0, int((TotalFrames - Frame) / AvgFps))
+
+
+# see quality-test.flow.md ST4
+def FormatEta(EtaSeconds: Optional[int]) -> str:
+    if EtaSeconds is None:
+        return ''
+    return f"{EtaSeconds // 3600:02d}:{EtaSeconds % 3600 // 60:02d}:{EtaSeconds % 60:02d}"
