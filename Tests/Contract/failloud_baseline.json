@@ -129,7 +129,6 @@
     "Features/TranscodeJob/Worker/WorkerLoopService.py": 6,
     "Features/TranscodeQueue/AudioFixPriorityHintsController.py": 5,
     "Features/TranscodeQueue/CodecCompatibilityRepository.py": 3,
-    "Features/TranscodeQueue/CrfBitrateEstimateRepository.py": 3,
     "Features/TranscodeQueue/Models/TranscodeQueueModel.py": 1,
     "Features/TranscodeQueue/QueueAdmissionConfigRepository.py": 2,
     "Features/TranscodeQueue/QueueManagementBusinessService.py": 52,
