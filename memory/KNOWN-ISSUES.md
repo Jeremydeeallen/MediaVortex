@@ -137,6 +137,11 @@ Amplification: `tv-tier1-classifier-pin` directive (2026-08-25) retiered 188 TV 
 
 ### contract-tests
 
+- BUG-0131 | E2E pipeline fixtures select zero candidates, so TestE2EPerBucket runs no real pipeline | criterion: Tests/Pipeline/pipeline-test-harness.feature.md#[BUG-0131] | 2026-12-04
+  Repro: `py -m pytest Tests/Contract/TestE2EPerBucket.py Tests/Contract/TestE2EFramework.py` (2026-12-04 full contract run, HEAD 10b6354e).
+  Evidence: Transcode/Remux/AudioFixOnly/compliant fixtures all raise `NoCandidatesError ... (checked 0 rows)`; `TestE2EFramework::test_fixture_source_rows_still_match_expected_bucket` says fixture source rows drifted (run RegenerateFromLive.py). Fixture SQL joins `Profiles ON ProfileName = MediaFiles.AssignedProfile` and compares `p.StreamCodecName` / `p.Container`, a shape that predates the AV1 tier-ladder + target-policy profiles. `_ORPHAN_NOT_EXISTS` (correlated `POSITION()` substring scan over ~58k MediaFiles) makes each fixture query take 3+ min. Only `Scripts/Harness/ReplaceFlowHarness.py` smokes exercise the live pipeline today. Side leftover: `TestPathDbRoundTripAllTables` leaves `__mvtest_path_roundtrip__` TemporaryFilePaths sentinel rows when its `ShowSettings` (dropped table) step errors.
+  First place to look: `Tests/Pipeline/Harness/Fixtures.py` (`TranscodeCandidate`, `_SHARED_PREDICATE`, `_ORPHAN_NOT_EXISTS`); select candidates from `MediaFiles.WorkBucket` / `MediaFileTargets` instead of profile joins. No flow doc for the harness (test infra; transcode.flow.md covers the pipeline it drives).
+
 - BUG-0116 | `TestDeployIdempotenceInvariants::test_systemd_unit_uses_per_instance_env_file` reads `deploy/baremetal/mediavortex-worker@.service`, deleted 2026-08-02 (eb8ddea3) when the unit became rendered by `_WorkerUnitBody`; the test has failed with FileNotFoundError since | criterion: .claude/rules/claim-authority.md (worker identity is deploy-assigned) | 2026-11-11
   First place to look: assert on `_WorkerUnitBody(...)` output in `deploy/deploy-baremetal-worker.py` (contains `EnvironmentFile=/etc/mediavortex/instance-%i.env`) instead of the deleted file.
 

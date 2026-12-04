@@ -73,6 +73,7 @@ Entry shape: `- BUG-NNNN | <active|resolved> | <area> | <desc> | <created>[ -> <
 - BUG-0128 | active | audio-pipeline | AudioFix on I9-2024 fails "produced no Dialog Boost track" for a file dot-worker-1 boosts from the same bits; vocals RMS gate inputs were never logged (now logged) | 2026-12-02
 - BUG-0129 | active | audio-pipeline | Dialog Boost shipped 4.8 LU under target with true peak +2.7 dBTP past a -5 dBFS limiter, dispositioned Replace: no acceptance check on achieved audio measurements | 2026-12-02
 - BUG-0130 | active | audio-pipeline | Audio emitter ignores the policy track's Codec and Bitrate (xxx Original aac/128 written as libopus ~70 kbps); /AudioNormalization codec/bitrate fields are dead knobs | 2026-12-03
+- BUG-0131 | active | contract-tests | E2E pipeline fixtures select zero candidates (profile-join SQL predates tier-ladder/target-policy; 3+ min orphan scan), so TestE2EPerBucket runs no real pipeline | 2026-12-04
 
 ## Recently Resolved (last 10)
 

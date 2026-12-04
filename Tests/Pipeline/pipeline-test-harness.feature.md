@@ -221,6 +221,12 @@ No production surface. Not exposed via WebService or any UI.
     the registry to require an impossible candidate; observe a
     clean abort with an actionable error.
 
+- [ ] [BUG-0131] Each per-bucket fixture (Transcode, Remux, AudioFixOnly,
+    already-compliant) selects at least one live candidate under the current
+    tier-ladder / target-policy profile model, in under 10 s per query; the
+    per-bucket E2E tests then drive a real job through the fleet. Verifiable:
+    `pytest Tests/Contract/TestE2EPerBucket.py` shows no `NoCandidatesError`.
+
 ## Status
 
 Harness primitives IMPLEMENTED 2026-05-25. The two test modules under `Tests/Pipeline/` and the `InvokeQuickFix` / `QuickFixCandidate` / `AudioFixOnlyCandidate` helpers were written before `transcode.flow.md` D2 and have not yet been re-pointed at the three job labels; they carry no criteria here until they are.
