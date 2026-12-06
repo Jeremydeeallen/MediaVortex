@@ -43,7 +43,7 @@ def Main():
             IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='qtq_forcedisp_check') THEN
                 ALTER TABLE QualityTestingQueue
                 ADD CONSTRAINT qtq_forcedisp_check
-                CHECK (ForceDisposition IS NULL OR ForceDisposition IN ('Replace','Discard'));
+                CHECK (ForceDisposition IS NULL OR ForceDisposition IN ('Replace','Reject'));
             END IF;
         END$$;
     """)
