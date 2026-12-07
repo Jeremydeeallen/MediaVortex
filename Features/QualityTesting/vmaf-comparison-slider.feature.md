@@ -73,6 +73,8 @@ inspection) becomes a single page operators can bookmark.
 
 18. **Pixel-level zoom and pan.** The comparison view zooms from fit-to-width up to 800%, centered on the cursor (mouse wheel, double-click, or Fit / 100% / 200% / 400% buttons), pans by right-drag or shift-drag, and renders image pixels as hard squares (no browser smoothing) at 100% and above. The divider stays draggable at every zoom level and splits the same image pixel column on both sides. Switching to another variant or timestamp whose stills have the same dimensions keeps the zoom level and position, so the operator can flip variants over the same few pixels. Verifiable: open any 4K comparison in Native pixels, double-click an eye, confirm one source pixel spans one screen pixel and the divider still reveals source vs transcoded; pick another variant from the list, confirm the view stays on the same eye at the same zoom.
 
+19. **Encode tests are browsable from the page.** Every registered encode A/B test (any host, any time) appears in the "Encode tests" list on `/VmafCompare`, newest first, with its name and purpose. Opening one shows: the purpose; the source file with size, bitrate and frame rate plus a free-text description; the test's key moments (labelled timestamps such as "worst frame"); and one row per variant with settings, size, % of source, % saved, kbps, VMAF mean / P10 / P1 / min, encode seconds and the operator verdict. Variants whose file is still readable from the WebService host carry a Compare button; removed files show "file removed" and stay in the table. Compare loads that variant against the source in Native pixels with one thumbnail per key moment, labelled; "Compare against" offers only variants whose file is present. Tests are registered with `py Scripts/Smoke/RegisterEncodeTest.py --spec <file.json>` (or `--sidecar <x.results.json>` for the older harness output). Verifiable: register a spec, reload `/VmafCompare` on the farm server, the test is the first row; open it, the table matches the spec values; Compare on a present variant shows both stills at native resolution and one thumbnail per key moment.
+
 ## Status
 
 **NOT IMPLEMENTED** -- doc-first, awaiting operator approval of criteria.
@@ -127,7 +129,10 @@ Scripts/Maintenance/CleanCompareCache.py     -- new cleanup script
 |---|---|
 | `Features/QualityTesting/QualityTestController.py` | Adds `GET /api/QualityTest/CompareStills` endpoint and `GET /VmafCompare` route |
 | `Features/QualityTesting/QualityTestingBusinessService.py` | Adds `GenerateComparisonStills(AttemptId, Timestamp)` method (reads paths, runs FFmpeg, caches) |
-| `Templates/VmafCompare.html` | Bootstrap page with inline zoom/pan compare viewer (C18) |
+| `Templates/VmafCompare.html` | Bootstrap page with inline zoom/pan compare viewer (C18) and the Encode tests card (C19) |
+| `Features/QualityTesting/EncodeTestRepository.py` | Sole reader/writer of `EncodeTests` + `EncodeTestVariants` (C19) |
+| `Scripts/SQLScripts/AddEncodeTests_2026_12_07.py` | Idempotent migration for the two encode-test tables |
+| `Scripts/Smoke/RegisterEncodeTest.py` | Registers a test from a spec JSON or a legacy `*.results.json` (maps the old `Z:\` xxx prefix to `X:\`) |
 | `Scripts/Maintenance/CleanCompareCache.py` | Stills cache cleanup script |
 | `Features/QualityTesting/vmaf-comparison-slider.feature.md` | This doc |
 

@@ -17,7 +17,7 @@
                 </div>
                 <div class="col-auto">
                     <label class="form-label small mb-0">Timestamp (s)</label>
-                    <input type="number" id="TsInput" class="form-control form-control-sm" value="{{ Timestamp }}" min="0" step="0.1" style="width:140px;">
+                    <input type="number" id="TsInput" class="form-control form-control-sm" value="{{ Timestamp }}" min="0" step="any" style="width:140px;">
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-primary btn-sm">
@@ -58,42 +58,19 @@
     </div>
 
     <div class="card mb-3">
-        <div class="card-header py-2">
-            <h6 class="mb-0"><i class="fas fa-vials me-2"></i>Queue for testing</h6>
-        </div>
-        <div class="card-body py-2">
-            <div class="row g-2">
-                <div class="col-md-4">
-                    <label class="form-label small mb-0">Variant set</label>
-                    <select id="QtsVariantSet" class="form-select form-select-sm"></select>
-                    <div id="QtsVariantSetDesc" class="small text-muted mt-1"></div>
-                </div>
-                <div class="col-md-7">
-                    <label class="form-label small mb-0">File paths (one per line, must exist in MediaFiles)</label>
-                    <textarea id="QtsFilePaths" class="form-control form-control-sm" rows="4" placeholder="T:\Show\Season 1\file.mkv"></textarea>
-                </div>
-                <div class="col-md-1 d-flex align-items-end">
-                    <button type="button" id="QtsSubmit" class="btn btn-primary btn-sm w-100"><i class="fas fa-plus me-1"></i>Queue</button>
-                </div>
-            </div>
-            <div id="QtsResult" class="mt-2 small"></div>
-        </div>
-    </div>
-
-    <div class="card mb-3">
         <div class="card-header py-2 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0"><i class="fas fa-flask me-2"></i>Test bench (smoke results)</h6>
+            <h6 class="mb-0"><i class="fas fa-flask me-2"></i>Encode tests</h6>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="TbRefresh" title="Refresh"><i class="fas fa-sync-alt"></i></button>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive">
+            <div class="table-responsive" style="max-height:320px; overflow-y:auto;">
                 <table class="table table-sm table-hover mb-0 small">
                     <thead class="table-light">
                         <tr>
                             <th>Test</th>
-                            <th>Source file</th>
+                            <th>Source</th>
                             <th style="width:80px;">Variants</th>
-                            <th style="width:160px;">Modified</th>
+                            <th style="width:160px;">Updated</th>
                             <th style="width:90px;"></th>
                         </tr>
                     </thead>
@@ -105,47 +82,44 @@
         </div>
     </div>
 
-    <div class="card mb-3">
-        <div class="card-header py-2 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0"><i class="fas fa-list me-2"></i>Recent attempts</h6>
-            <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn btn-outline-secondary" id="RecentPrev"><i class="fas fa-chevron-left"></i></button>
-                <span class="btn btn-outline-secondary disabled" id="RecentPageLabel">Page 1</span>
-                <button type="button" class="btn btn-outline-secondary" id="RecentNext"><i class="fas fa-chevron-right"></i></button>
-                <button type="button" class="btn btn-outline-secondary" id="RecentRefresh" title="Refresh"><i class="fas fa-sync-alt"></i></button>
-            </div>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0 small">
-                    <thead class="table-light">
-                        <tr>
-                            <th style="width:60px;">Id</th>
-                            <th>File</th>
-                            <th style="width:140px;">Profile</th>
-                            <th style="width:90px;">VMAF</th>
-                            <th style="width:120px;">Disposition</th>
-                            <th style="width:80px;">Replaced</th>
-                            <th style="width:160px;">Date</th>
-                            <th style="width:90px;"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="RecentBody">
-                        <tr><td colspan="8" class="text-center text-muted py-3">Loading...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
     <div id="VariantPanel" class="card mb-3 d-none">
         <div class="card-header py-2 d-flex justify-content-between align-items-center">
-            <span class="small"><i class="fas fa-layer-group me-2"></i><strong>Variants for:</strong> <span id="VpSourceName" class="text-muted"></span></span>
+            <span><i class="fas fa-layer-group me-2"></i><strong id="VpTitle"></strong></span>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="VpClose"><i class="fas fa-times me-1"></i>Close</button>
         </div>
         <div class="card-body py-2">
-            <div id="VpPills" class="d-flex flex-wrap gap-2"></div>
-            <div class="small text-muted mt-2">Click a variant to load it into the slider against the source.</div>
+            <div id="VpPills" class="d-flex flex-wrap gap-2 d-none"></div>
+            <div id="VpTestDetail">
+            <div id="VpPurpose" class="mb-1"></div>
+            <div id="VpSource" class="small text-muted mb-2"></div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="small text-muted">Key moments:</span>
+                <div id="VpMoments" class="d-flex flex-wrap gap-2"></div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 small align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Variant</th>
+                            <th>Settings</th>
+                            <th class="text-end">Size</th>
+                            <th class="text-end">% of source</th>
+                            <th class="text-end">Saved</th>
+                            <th class="text-end">kbps</th>
+                            <th class="text-end">VMAF mean</th>
+                            <th class="text-end">P10</th>
+                            <th class="text-end">P1</th>
+                            <th class="text-end">Min</th>
+                            <th class="text-end">Encode s</th>
+                            <th>Verdict</th>
+                            <th style="width:90px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="VpRows"></tbody>
+                </table>
+            </div>
+            <div class="small text-muted mt-2">Compare shows the variant (right) against the source (left) at native pixels; thumbnails are the key moments. Use "Compare against" above the slider to put another variant on the left.</div>
+            </div>
         </div>
     </div>
 
@@ -156,7 +130,7 @@
 
     <div id="ErrorPanel" class="alert alert-danger d-none"></div>
 
-    <div id="SliderPanel" class="card d-none">
+    <div id="SliderPanel" class="card mb-3 d-none">
         <div class="card-header d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
             <div class="small d-flex align-items-center gap-2">
                 <label class="form-label small mb-0 me-1">Compare against:</label>
@@ -198,6 +172,62 @@
                 <div id="CmpZoomInfo" class="cmp-info"></div>
             </div>
             <div class="small text-muted px-2 py-1">Drag = move divider &middot; Wheel = zoom at cursor &middot; Right-drag or Shift-drag = pan &middot; Double-click = zoom in here &middot; &larr;/&rarr; nudge &middot; F = fit. Zoom and position are kept when switching variants or timestamps of the same size.</div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0"><i class="fas fa-list me-2"></i>Recent attempts</h6>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-secondary" id="RecentPrev"><i class="fas fa-chevron-left"></i></button>
+                <span class="btn btn-outline-secondary disabled" id="RecentPageLabel">Page 1</span>
+                <button type="button" class="btn btn-outline-secondary" id="RecentNext"><i class="fas fa-chevron-right"></i></button>
+                <button type="button" class="btn btn-outline-secondary" id="RecentRefresh" title="Refresh"><i class="fas fa-sync-alt"></i></button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">Id</th>
+                            <th>File</th>
+                            <th style="width:140px;">Profile</th>
+                            <th style="width:90px;">VMAF</th>
+                            <th style="width:120px;">Disposition</th>
+                            <th style="width:80px;">Replaced</th>
+                            <th style="width:160px;">Date</th>
+                            <th style="width:90px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="RecentBody">
+                        <tr><td colspan="8" class="text-center text-muted py-3">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header py-2">
+            <h6 class="mb-0"><i class="fas fa-vials me-2"></i>Queue for testing</h6>
+        </div>
+        <div class="card-body py-2">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label small mb-0">Variant set</label>
+                    <select id="QtsVariantSet" class="form-select form-select-sm"></select>
+                    <div id="QtsVariantSetDesc" class="small text-muted mt-1"></div>
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label small mb-0">File paths (one per line, must exist in MediaFiles)</label>
+                    <textarea id="QtsFilePaths" class="form-control form-control-sm" rows="4" placeholder="T:\Show\Season 1\file.mkv"></textarea>
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="button" id="QtsSubmit" class="btn btn-primary btn-sm w-100"><i class="fas fa-plus me-1"></i>Queue</button>
+                </div>
+            </div>
+            <div id="QtsResult" class="mt-2 small"></div>
         </div>
     </div>
 </div>
@@ -401,10 +431,11 @@
             var Mins = Math.floor(I.Ts / 60);
             var Secs = Math.floor(I.Ts % 60);
             var Label = Mins + ':' + (Secs < 10 ? '0' : '') + Secs;
-            return '<button type="button" class="btn btn-sm ' + Cls + ' thumb-pick text-start p-1" data-ts="' + I.Ts + '" style="width:160px;">' +
+            var Moment = MomentLabel(I.Ts);
+            return '<button type="button" class="btn btn-sm ' + Cls + ' thumb-pick text-start p-1" data-ts="' + I.Ts + '" style="width:' + (Moment ? 240 : 160) + 'px;">' +
                 '<div class="d-flex align-items-center gap-2">' +
                     '<img src="' + I.TranscodedUrl + '" alt="t=' + I.Ts + '" style="width:80px; height:45px; object-fit:cover; border-radius:2px;">' +
-                    '<span class="small fw-bold">' + Label + '</span>' +
+                    '<span class="small"><span class="fw-bold">' + Label + '</span>' + (Moment ? '<br>' + EscapeHtml(Moment) : '') + '</span>' +
                 '</div>' +
             '</button>';
         }).join('');
@@ -493,6 +524,9 @@
             $('ErrorPanel').textContent = 'Attempt ID or both raw paths required';
             Show('ErrorPanel');
             return;
+        }
+        if (ActiveTestBench && ActiveTestBench.KeyMoments && ActiveTestBench.KeyMoments.length) {
+            Params.push('timestamps=' + encodeURIComponent(ActiveTestBench.KeyMoments.map(function(M) { return M.Seconds; }).join(',')));
         }
         Show('LoadingPanel');
         fetch('/api/QualityTest/CompareStillsBatch?' + Params.join('&'))
@@ -676,21 +710,21 @@
                     return;
                 }
                 if (!D.Rows.length) {
-                    $('TbBody').innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No smoke test results in Scripts/Smoke/</td></tr>';
+                    $('TbBody').innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No encode tests yet -- register one with Scripts/Smoke/RegisterEncodeTest.py</td></tr>';
                     return;
                 }
                 $('TbBody').innerHTML = D.Rows.map(function(R) {
-                    var When = R.ModifiedAt ? R.ModifiedAt.replace('T', ' ') : '-';
-                    return '<tr>' +
-                        '<td><strong>' + EscapeHtml(R.TestName) + '</strong></td>' +
-                        '<td><div style="max-width:560px;" title="' + EscapeHtml(R.SourcePath || R.SourceFileName) + '"><small class="text-muted d-block text-truncate">' + EscapeHtml((R.SourcePath || '').substring(0, (R.SourcePath || '').length - (R.SourceFileName || '').length).replace(/[\\/]+$/, '')) + '</small><span class="d-block text-truncate">' + EscapeHtml(R.SourceFileName) + '</span></div></td>' +
+                    var When = R.ModifiedAt ? R.ModifiedAt.replace('T', ' ').substring(0, 16) : '-';
+                    return '<tr class="tb-row" data-test="' + R.TestId + '" style="cursor:pointer;">' +
+                        '<td><strong>' + EscapeHtml(R.TestName) + '</strong>' + (R.Purpose ? '<div class="text-muted">' + EscapeHtml(R.Purpose) + '</div>' : '') + '</td>' +
+                        '<td><div style="max-width:420px;" title="' + EscapeHtml(R.SourcePath) + '"><span class="d-block text-truncate">' + EscapeHtml(R.SourceFileName) + '</span></div></td>' +
                         '<td><span class="badge bg-secondary">' + R.VariantCount + '</span></td>' +
                         '<td><small class="text-muted">' + EscapeHtml(When) + '</small></td>' +
-                        '<td><button type="button" class="btn btn-sm btn-outline-primary tb-open" data-file="' + EscapeHtml(R.Filename) + '">Open</button></td>' +
+                        '<td><button type="button" class="btn btn-sm btn-outline-primary">Open</button></td>' +
                         '</tr>';
                 }).join('');
-                Array.from(document.querySelectorAll('.tb-open')).forEach(function(B) {
-                    B.addEventListener('click', function() { OpenTestBench(B.dataset.file); });
+                Array.from(document.querySelectorAll('.tb-row')).forEach(function(Row) {
+                    Row.addEventListener('click', function() { OpenTestBench(Row.dataset.test); });
                 });
             })
             .catch(function(E) {
@@ -698,8 +732,37 @@
             });
     }
 
-    function OpenTestBench(Filename) {
-        fetch('/api/QualityTest/TestBench/Detail?file=' + encodeURIComponent(Filename))
+    // see vmaf-comparison-slider.C19 -- label for a thumbnail when its timestamp is one of the open test's key moments
+    function MomentLabel(Ts) {
+        if (!ActiveTestBench || !ActiveTestBench.KeyMoments) return '';
+        var M = ActiveTestBench.KeyMoments.find(function(K) { return Math.abs(K.Seconds - Ts) < 0.01; });
+        return M ? M.Label : '';
+    }
+
+    function Fmt(X, Digits) { return (X === null || X === undefined) ? '-' : Number(X).toFixed(Digits); }
+    function FmtMb(Bytes) { return Bytes ? (Bytes / 1e6).toFixed(1) + ' MB' : '-'; }
+    function FmtSecs(S) { var M = Math.floor(S / 60), R = S - M * 60; return M + ':' + (R < 10 ? '0' : '') + R.toFixed(R % 1 ? 2 : 0); }
+
+    // see vmaf-comparison-slider.C19 -- load variant Idx (right) against the source (left) at native pixels, thumbnails at key moments
+    function CompareTestVariant(Idx) {
+        var V = ActiveTestBench.Variants[Idx];
+        Array.from(document.querySelectorAll('.tb-variant-row')).forEach(function(Row) { Row.classList.toggle('table-primary', +Row.dataset.idx === Idx); });
+        $('SourcePathInput').value = ActiveTestBench.Source;
+        $('TranscodedPathInput').value = V.OutPath;
+        $('AttemptInput').value = '';
+        $('ViewNative').checked = true;
+        ActiveSourceLabel = 'Source';
+        var Peers = ActiveTestBench.Variants
+            .map(function(VP, J) { return { Idx: J, Label: VP.Label, SourcePath: ActiveTestBench.Source, OutPath: VP.OutPath, Exists: VP.Exists }; })
+            .filter(function(P) { return P.Idx !== Idx && P.Exists; });
+        PopulatePeerSelector(Peers, V.Label);
+        LoadBatch();
+        $('SliderPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // see vmaf-comparison-slider.C19 -- test detail: purpose, source facts, key moments, full variant table
+    function OpenTestBench(TestId) {
+        fetch('/api/QualityTest/TestBench/Detail?test=' + encodeURIComponent(TestId))
             .then(function(R) { return R.json(); })
             .then(function(D) {
                 if (!D.Success) {
@@ -708,45 +771,45 @@
                     return;
                 }
                 ActiveTestBench = D;
-                $('VpSourceName').textContent = D.SourceFileName || D.Source;
-                $('VpPills').innerHTML = D.Variants.map(function(V, I) {
-                    var Vmaf = (V.Vmaf !== null && V.Vmaf !== undefined) ? V.Vmaf.toFixed(2) : '-';
-                    var VmafCls = (V.Vmaf >= 90) ? 'bg-success' : (V.Vmaf >= 80 ? 'bg-info text-dark' : (V.Vmaf >= 70 ? 'bg-warning text-dark' : 'bg-danger'));
-                    var Bitrate = V.BitrateKbps ? Math.round(V.BitrateKbps) + ' kbps' : '';
-                    var Size = V.SizeBytes ? (V.SizeBytes / 1024 / 1024).toFixed(0) + ' MB' : '';
-                    var SubLine = [Bitrate, Size].filter(function(S) { return S; }).join(' &middot; ');
-                    return '<button type="button" class="btn btn-outline-primary tb-variant text-start" data-idx="' + I + '" style="min-width:220px;">' +
-                        '<div class="d-flex justify-content-between align-items-center">' +
-                            '<span><strong>' + EscapeHtml(V.Label || V.Name) + '</strong></span>' +
-                            '<span class="badge ' + VmafCls + ' ms-2">VMAF ' + Vmaf + '</span>' +
-                        '</div>' +
-                        (SubLine ? '<div class="small text-muted mt-1">' + SubLine + '</div>' : '') +
-                    '</button>';
+                $('VpPills').classList.add('d-none');
+                $('VpTestDetail').classList.remove('d-none');
+                $('VpTitle').textContent = D.TestName;
+                $('VpPurpose').textContent = D.Purpose || '';
+                $('VpSource').innerHTML = '<strong>Source:</strong> ' + EscapeHtml(D.SourceFileName) +
+                    ' &middot; ' + FmtMb(D.SourceSizeBytes) + (D.SourceKbps ? ' &middot; ' + D.SourceKbps.toLocaleString() + ' kbps' : '') +
+                    (D.SourceFps ? ' &middot; ' + D.SourceFps + ' fps' : '') +
+                    (D.SourceExists ? '' : ' <span class="badge bg-danger">source file missing</span>') +
+                    (D.SourceDescription ? '<div>' + EscapeHtml(D.SourceDescription) + '</div>' : '');
+                $('VpMoments').innerHTML = (D.KeyMoments || []).length ? D.KeyMoments.map(function(M) {
+                    return '<span class="badge bg-light text-dark border">' + EscapeHtml(M.Label) + ' @ ' + FmtSecs(M.Seconds) + '</span>';
+                }).join('') : '<span class="small text-muted">none recorded (thumbnails use the default timestamps)</span>';
+                $('VpRows').innerHTML = D.Variants.map(function(V, I) {
+                    var Pct = (V.SizeBytes && D.SourceSizeBytes) ? V.SizeBytes / D.SourceSizeBytes * 100 : null;
+                    var VmafCls = V.VmafMean === null ? '' : (V.VmafMean >= 90 ? 'text-success' : (V.VmafMean >= 80 ? 'text-primary' : (V.VmafMean >= 70 ? 'text-warning' : 'text-danger')));
+                    var Btn = V.Exists
+                        ? '<button type="button" class="btn btn-sm btn-primary tb-compare" data-idx="' + I + '">Compare</button>'
+                        : '<span class="badge bg-secondary" title="' + EscapeHtml(V.OutPath || 'no file recorded') + '">file removed</span>';
+                    return '<tr class="tb-variant-row" data-idx="' + I + '">' +
+                        '<td><strong>' + EscapeHtml(V.Label) + '</strong></td>' +
+                        '<td class="text-muted">' + EscapeHtml(V.Settings || '') + '</td>' +
+                        '<td class="text-end text-nowrap">' + FmtMb(V.SizeBytes) + '</td>' +
+                        '<td class="text-end">' + (Pct === null ? '-' : Pct.toFixed(1) + '%') + '</td>' +
+                        '<td class="text-end">' + (Pct === null ? '-' : (100 - Pct).toFixed(1) + '%') + '</td>' +
+                        '<td class="text-end">' + (V.Kbps ? V.Kbps.toLocaleString() : '-') + '</td>' +
+                        '<td class="text-end fw-bold ' + VmafCls + '">' + Fmt(V.VmafMean, 2) + '</td>' +
+                        '<td class="text-end">' + Fmt(V.VmafP10, 2) + '</td>' +
+                        '<td class="text-end">' + Fmt(V.VmafP1, 2) + '</td>' +
+                        '<td class="text-end">' + Fmt(V.VmafMin, 2) + '</td>' +
+                        '<td class="text-end">' + Fmt(V.EncodeSeconds, 0) + '</td>' +
+                        '<td>' + EscapeHtml(V.Verdict || '') + '</td>' +
+                        '<td>' + Btn + '</td>' +
+                        '</tr>';
                 }).join('');
-                Array.from(document.querySelectorAll('.tb-variant')).forEach(function(B) {
-                    B.addEventListener('click', function() {
-                        Array.from(document.querySelectorAll('.tb-variant')).forEach(function(X) {
-                            X.classList.remove('btn-primary');
-                            X.classList.add('btn-outline-primary');
-                        });
-                        B.classList.remove('btn-outline-primary');
-                        B.classList.add('btn-primary');
-                        var Idx = parseInt(B.dataset.idx, 10);
-                        var V = ActiveTestBench.Variants[Idx];
-                        $('SourcePathInput').value = ActiveTestBench.Source;
-                        $('TranscodedPathInput').value = V.OutPath;
-                        $('RawPathsPanel').classList.remove('d-none');
-                        $('AttemptInput').value = '';
-                        ActiveSourceLabel = 'Source';
-                        var Peers = ActiveTestBench.Variants
-                            .map(function(VP, J) { return { Idx: J, Label: VP.Label || VP.Name, SourcePath: ActiveTestBench.Source, OutPath: VP.OutPath }; })
-                            .filter(function(P) { return P.Idx !== Idx; });
-                        PopulatePeerSelector(Peers, V.Label || V.Name);
-                        LoadBatch();
-                    });
+                Array.from(document.querySelectorAll('.tb-compare')).forEach(function(B) {
+                    B.addEventListener('click', function() { CompareTestVariant(parseInt(B.dataset.idx, 10)); });
                 });
                 $('VariantPanel').classList.remove('d-none');
-                $('VariantPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                $('VariantPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
             })
             .catch(function(E) {
                 $('ErrorPanel').textContent = 'Test detail fetch failed: ' + E.message;
@@ -758,7 +821,9 @@
         if (!Group || !Group.Items.length) return;
         var First = Group.Items[0];
         ActiveTestBench = null;
-        $('VpSourceName').textContent = (First.TestVariantSetName ? '[' + First.TestVariantSetName + '] ' : '') + (First.FileName || First.FilePath || '');
+        $('VpTitle').textContent = (First.TestVariantSetName ? '[' + First.TestVariantSetName + '] ' : '') + (First.FileName || First.FilePath || '');
+        $('VpTestDetail').classList.add('d-none');
+        $('VpPills').classList.remove('d-none');
         $('VpPills').innerHTML = Group.Items.map(function(I) {
             var Vmaf = (I.VMAF !== null && I.VMAF !== undefined) ? I.VMAF.toFixed(2) : '-';
             var VmafCls = (I.VMAF >= 90) ? 'bg-success' : (I.VMAF >= 80 ? 'bg-info text-dark' : (I.VMAF >= 70 ? 'bg-warning text-dark' : 'bg-danger'));

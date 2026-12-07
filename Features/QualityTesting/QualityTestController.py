@@ -752,35 +752,21 @@ def QueueTestRun():
         return jsonify({'Success': False, 'ErrorMessage': ErrorMsg}), 500
 
 
+# see vmaf-comparison-slider.C19 -- recent encode tests from EncodeTests, newest first
 @QualityTestBlueprint.route('/api/QualityTest/TestBench/List', methods=['GET'])
 def TestBenchList():
-    """Enumerate Scripts/Smoke/*.results.json sidecars for the operator's test-bench
-    picker. Read-only file-system enumeration -- smoke tests live outside the DB
-    on purpose (see vmaf-comparison-slider.feature.md). Most-recently-modified first."""
     try:
-        from datetime import datetime
-        RepoRoot = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        SmokeDir = os.path.join(RepoRoot, 'Scripts', 'Smoke')
-        Rows = []
-        if os.path.isdir(SmokeDir):
-            Entries = [E for E in os.listdir(SmokeDir) if E.endswith('.results.json')]
-            for FN in sorted(Entries, key=lambda N: os.path.getmtime(os.path.join(SmokeDir, N)), reverse=True):
-                Full = os.path.join(SmokeDir, FN)
-                try:
-                    with open(Full, 'r', encoding='utf-8') as F:
-                        Data = json.load(F)
-                    Src = Data.get('source') or (Data.get('Source') or {}).get('Path') or ''
-                    Variants = Data.get('variants') or Data.get('Variants') or []
-                    Rows.append({
-                        'Filename': FN,
-                        'TestName': FN.replace('.results.json', ''),
-                        'SourcePath': Src,
-                        'SourceFileName': os.path.basename(Src) if Src else '(unknown)',
-                        'VariantCount': len(Variants),
-                        'ModifiedAt': datetime.fromtimestamp(os.path.getmtime(Full)).isoformat(timespec='seconds'),
-                    })
-                except Exception as Inner:
-                    LoggingService.LogWarning(f"TestBench skip unparseable {FN}: {Inner}", "QualityTestController", "TestBenchList")
+        from Features.QualityTesting.EncodeTestRepository import EncodeTestRepository
+        Rows = [{
+            'TestId': R['Id'],
+            'TestName': R['Name'],
+            'Purpose': R['Purpose'],
+            'SourcePath': R['SourcePath'],
+            'SourceFileName': ntpath.basename(R['SourcePath'].replace('/', '\\')),
+            'SourceDescription': R['SourceDescription'],
+            'VariantCount': R['VariantCount'],
+            'ModifiedAt': R['UpdatedAt'].isoformat(timespec='seconds'),
+        } for R in EncodeTestRepository().ListRecent()]
         return jsonify({'Success': True, 'Rows': Rows})
     except Exception as e:
         ErrorMsg = f"TestBenchList failed: {e}"
@@ -788,45 +774,56 @@ def TestBenchList():
         return jsonify({'Success': False, 'ErrorMessage': ErrorMsg}), 500
 
 
+# see vmaf-comparison-slider.C19 -- canonical path -> is it readable from this host
+def _CanonicalExists(Canonical: Optional[str]) -> bool:
+    if not Canonical:
+        return False
+    from Core.Path.PathStorageRoots import GetStorageRoots
+    try:
+        return bool(_PathFsExists(Path.FromLegacyString(Canonical, GetStorageRoots()), Worker.Current()))
+    except PathError:
+        return False
+
+
+# see vmaf-comparison-slider.C19 -- one test: source facts, key moments, every variant with size + VMAF stats + file presence
 @QualityTestBlueprint.route('/api/QualityTest/TestBench/Detail', methods=['GET'])
 def TestBenchDetail():
-    """Return one sidecar's parsed contents with variant fields normalized to
-    PascalCase keys. The compare slider uses Source + each Variant.OutPath via
-    the existing raw-paths CompareStills endpoint."""
     try:
-        FN = request.args.get('file', '')
-        if not FN or '..' in FN or '/' in FN or '\\' in FN or not FN.endswith('.results.json'):
-            return jsonify({'Success': False, 'ErrorMessage': 'invalid file parameter'}), 400
-        RepoRoot = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        Full = os.path.join(RepoRoot, 'Scripts', 'Smoke', FN)
-        if not os.path.exists(Full):
-            return jsonify({'Success': False, 'ErrorMessage': f'sidecar not found: {FN}'}), 404
-        with open(Full, 'r', encoding='utf-8') as F:
-            Data = json.load(F)
-        Src = Data.get('source') or (Data.get('Source') or {}).get('Path') or ''
-        SrcSize = Data.get('source_size_bytes') or Data.get('SourceSizeBytes')
-        Variants = Data.get('variants') or Data.get('Variants') or []
-        Normalized = []
-        for V in Variants:
-            Normalized.append({
-                'Name': V.get('name') or V.get('Name') or '',
-                'Label': V.get('label') or V.get('Label') or '',
-                'OutPath': V.get('out_path') or V.get('OutPath') or '',
-                'Scale': V.get('scale') or V.get('Scale') or '',
-                'Crf': V.get('crf') if V.get('crf') is not None else V.get('Crf'),
-                'BitrateKbps': V.get('bitrate_kbps') if V.get('bitrate_kbps') is not None else V.get('BitrateKbps'),
-                'SizeBytes': V.get('size_bytes') if V.get('size_bytes') is not None else V.get('SizeBytes'),
-                'DurationSeconds': V.get('duration_seconds') if V.get('duration_seconds') is not None else V.get('DurationSeconds'),
-                'Vmaf': V.get('vmaf') if V.get('vmaf') is not None else V.get('Vmaf'),
-            })
+        from Features.QualityTesting.EncodeTestRepository import EncodeTestRepository
+        TestId = request.args.get('test', '')
+        if not TestId.isdigit():
+            return jsonify({'Success': False, 'ErrorMessage': 'invalid test parameter'}), 400
+        T = EncodeTestRepository().GetDetail(int(TestId))
+        if T is None:
+            return jsonify({'Success': False, 'ErrorMessage': f'encode test {TestId} not found'}), 404
+        Num = lambda X: float(X) if X is not None else None
         return jsonify({
             'Success': True,
-            'Filename': FN,
-            'TestName': FN.replace('.results.json', ''),
-            'Source': Src,
-            'SourceFileName': os.path.basename(Src) if Src else '(unknown)',
-            'SourceSizeBytes': SrcSize,
-            'Variants': Normalized,
+            'TestId': T['Id'],
+            'TestName': T['Name'],
+            'Purpose': T['Purpose'],
+            'Source': T['SourcePath'],
+            'SourceFileName': ntpath.basename(T['SourcePath'].replace('/', '\\')),
+            'SourceExists': _CanonicalExists(T['SourcePath']),
+            'SourceSizeBytes': T['SourceSizeBytes'],
+            'SourceKbps': T['SourceKbps'],
+            'SourceFps': Num(T['SourceFps']),
+            'SourceDescription': T['SourceDescription'],
+            'KeyMoments': T['KeyMoments'],
+            'Variants': [{
+                'Label': V['Label'],
+                'Settings': V['Settings'],
+                'OutPath': V['OutPath'],
+                'Exists': _CanonicalExists(V['OutPath']),
+                'SizeBytes': V['SizeBytes'],
+                'Kbps': V['Kbps'],
+                'EncodeSeconds': Num(V['EncodeSeconds']),
+                'VmafMean': Num(V['VmafMean']),
+                'VmafP10': Num(V['VmafP10']),
+                'VmafP1': Num(V['VmafP1']),
+                'VmafMin': Num(V['VmafMin']),
+                'Verdict': V['Verdict'],
+            } for V in T['Variants']],
         })
     except Exception as e:
         ErrorMsg = f"TestBenchDetail failed: {e}"

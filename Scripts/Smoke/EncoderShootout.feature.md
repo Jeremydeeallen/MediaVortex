@@ -77,4 +77,4 @@ CLI script. No web UI, no DB writes. Operator-driven, results visible in stdout 
 
 ## Why this is separate from EncodeAndVmaf.py
 
-`EncodeAndVmaf.py` is SVT-AV1-only by design and emits a sidecar consumed by `/VmafCompare`. Adding encoder dispatch to it would change its contract and could break the Test bench card. The shootout is a different question with a different output schema, so it gets its own script and sidecar suffix (`.shootout.json` vs `.results.json`).
+`EncodeAndVmaf.py` is SVT-AV1-only by design and emits a `.results.json` sidecar; `py Scripts/Smoke/RegisterEncodeTest.py --sidecar <file>` registers it for the `/VmafCompare` Encode tests card. Adding encoder dispatch to it would change its contract and could break the Test bench card. The shootout is a different question with a different output schema, so it gets its own script and sidecar suffix (`.shootout.json` vs `.results.json`).

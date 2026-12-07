@@ -84,7 +84,7 @@
     "Features/QualityTesting/Models/QualityTestResultModel.py": 1,
     "Features/QualityTesting/PostTranscodeGateConfigRepository.py": 2,
     "Features/QualityTesting/ProcessQualityTestQueueService.py": 12,
-    "Features/QualityTesting/QualityTestController.py": 42,
+    "Features/QualityTesting/QualityTestController.py": 41,
     "Features/QualityTesting/QualityTestRepository.py": 29,
     "Features/QualityTesting/QualityTestingBusinessService.py": 39,
     "Features/QualityTesting/QualityTestingViewModel.py": 9,
