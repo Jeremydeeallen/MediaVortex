@@ -1209,6 +1209,135 @@
       "is_nullable": "YES"
     }
   },
+  "encodetests": {
+    "createdat": {
+      "data_type": "timestamp with time zone",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "id": {
+      "data_type": "bigint",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "keymoments": {
+      "data_type": "jsonb",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "name": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "purpose": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "sourcedescription": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "sourcefps": {
+      "data_type": "numeric",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "sourcekbps": {
+      "data_type": "integer",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "sourcepath": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "sourcesizebytes": {
+      "data_type": "bigint",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "updatedat": {
+      "data_type": "timestamp with time zone",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    }
+  },
+  "encodetestvariants": {
+    "encodeseconds": {
+      "data_type": "numeric",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "encodetestid": {
+      "data_type": "bigint",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "id": {
+      "data_type": "bigint",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "kbps": {
+      "data_type": "integer",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "label": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "outpath": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "settings": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "sizebytes": {
+      "data_type": "bigint",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "sortorder": {
+      "data_type": "integer",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
+    "verdict": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "vmafmean": {
+      "data_type": "numeric",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "vmafmin": {
+      "data_type": "numeric",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "vmafp1": {
+      "data_type": "numeric",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "vmafp10": {
+      "data_type": "numeric",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    }
+  },
   "failurebudgetconfig": {
     "id": {
       "data_type": "integer",
