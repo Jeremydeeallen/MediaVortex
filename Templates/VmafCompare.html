@@ -183,15 +183,126 @@
             <div id="ThumbRow" class="d-flex flex-wrap gap-2"></div>
         </div>
         <div class="card-body p-0">
-            <img-comparison-slider id="Slider" hover="false" value="50" style="display:block; width:100%; --divider-width:2px; --divider-color:#dc3545;">
-                <img slot="first" id="ImgSource" src="" alt="Source" style="width:100%; display:block;">
-                <img slot="second" id="ImgTranscoded" src="" alt="Transcoded" style="width:100%; display:block;">
-            </img-comparison-slider>
+            <div id="CmpView" class="cmp-view">
+                <div id="CmpStage" class="cmp-stage">
+                    <img id="ImgSource" src="" alt="Source" draggable="false">
+                    <img id="ImgTranscoded" src="" alt="Transcoded" draggable="false">
+                </div>
+                <div id="CmpLine" class="cmp-line"></div>
+                <div class="cmp-tools btn-group btn-group-sm" role="group" aria-label="Zoom">
+                    <button type="button" class="btn btn-dark cmp-zoom" data-z="0">Fit</button>
+                    <button type="button" class="btn btn-dark cmp-zoom" data-z="1">100%</button>
+                    <button type="button" class="btn btn-dark cmp-zoom" data-z="2">200%</button>
+                    <button type="button" class="btn btn-dark cmp-zoom" data-z="4">400%</button>
+                </div>
+                <div id="CmpZoomInfo" class="cmp-info"></div>
+            </div>
+            <div class="small text-muted px-2 py-1">Drag = move divider &middot; Wheel = zoom at cursor &middot; Right-drag or Shift-drag = pan &middot; Double-click = zoom in here &middot; &larr;/&rarr; nudge &middot; F = fit. Zoom and position are kept when switching variants or timestamps of the same size.</div>
         </div>
     </div>
 </div>
 
-<script type="module" src="https://unpkg.com/img-comparison-slider@8/dist/index.js"></script>
+<style>
+    .cmp-view { position:relative; overflow:hidden; background:#111; cursor:ew-resize; user-select:none; touch-action:none; height:60vh; }
+    .cmp-view.panning { cursor:grabbing; }
+    .cmp-stage { position:absolute; left:0; top:0; transform-origin:0 0; }
+    .cmp-stage img { position:absolute; left:0; top:0; display:block; max-width:none; }
+    .cmp-stage.px img { image-rendering:pixelated; }
+    .cmp-line { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#dc3545; pointer-events:none; box-shadow:0 0 3px #000; }
+    .cmp-tools { position:absolute; right:8px; bottom:8px; opacity:.85; }
+    .cmp-tools .btn.active { color:#ffc107; }
+    .cmp-info { position:absolute; left:8px; bottom:8px; padding:2px 8px; border-radius:4px; background:rgba(0,0,0,.7); color:#ddd; font-size:12px; pointer-events:none; }
+</style>
+<script>
+// see vmaf-comparison-slider.C18 -- pixel-level zoom/pan compare viewer; left = ImgSource, right = ImgTranscoded
+(function() {
+    var View = document.getElementById('CmpView'), Stage = document.getElementById('CmpStage');
+    var ImgL = document.getElementById('ImgSource'), ImgR = document.getElementById('ImgTranscoded');
+    var Line = document.getElementById('CmpLine'), Info = document.getElementById('CmpZoomInfo');
+    var W = 0, H = 0, S = 1, Tx = 0, Ty = 0, SplitX = 0.5, Fitted = true, Mode = null, Px = 0, Py = 0;
+
+    function FitScale() { return Math.min(View.clientWidth / W, View.clientHeight / H); }
+    function Clamp() {
+        var Vw = View.clientWidth, Vh = View.clientHeight, Sw = W * S, Sh = H * S;
+        Tx = Sw <= Vw ? (Vw - Sw) / 2 : Math.min(0, Math.max(Vw - Sw, Tx));
+        Ty = Sh <= Vh ? (Vh - Sh) / 2 : Math.min(0, Math.max(Vh - Sh, Ty));
+    }
+    function Render() {
+        if (!W || !H) return;
+        if (Fitted) S = FitScale();
+        Clamp();
+        Stage.style.transform = 'translate(' + Tx + 'px,' + Ty + 'px) scale(' + S + ')';
+        Stage.classList.toggle('px', S >= 1);
+        var Sx = SplitX * View.clientWidth;
+        ImgR.style.clipPath = 'inset(0 0 0 ' + Math.max(0, Math.min(W, (Sx - Tx) / S)) + 'px)';
+        Line.style.left = Sx + 'px';
+        Info.textContent = W + 'x' + H + ' @ ' + Math.round(S * 100) + '%';
+        Array.from(document.querySelectorAll('.cmp-zoom')).forEach(function(B) {
+            var Z = +B.dataset.z;
+            B.classList.toggle('active', Z === 0 ? Fitted : (!Fitted && Z === S));
+        });
+    }
+    function SizeView() {
+        if (!W || !H) return;
+        View.style.height = Math.min(window.innerHeight * 0.8, View.clientWidth * H / W) + 'px';
+        Render();
+    }
+    function OnImage() {
+        var Nw = Math.max(ImgL.naturalWidth || 0, ImgR.naturalWidth || 0), Nh = Math.max(ImgL.naturalHeight || 0, ImgR.naturalHeight || 0);
+        if (!Nw || !Nh) return;
+        if (Nw !== W || Nh !== H) {
+            W = Nw; H = Nh; Fitted = true;
+            Stage.style.width = W + 'px'; Stage.style.height = H + 'px';
+            [ImgL, ImgR].forEach(function(I) { I.style.width = W + 'px'; I.style.height = H + 'px'; });
+        }
+        SizeView();
+    }
+    function ZoomAt(NewS, Cx, Cy) {
+        var Ix = (Cx - Tx) / S, Iy = (Cy - Ty) / S;
+        S = NewS; Fitted = false; Tx = Cx - Ix * S; Ty = Cy - Iy * S; Render();
+    }
+    function Local(E) { var R = View.getBoundingClientRect(); return [E.clientX - R.left, E.clientY - R.top]; }
+    function Split(E) { SplitX = Math.max(0, Math.min(1, Local(E)[0] / View.clientWidth)); Render(); }
+
+    ImgL.addEventListener('load', OnImage);
+    ImgR.addEventListener('load', OnImage);
+    window.addEventListener('resize', SizeView);
+    View.addEventListener('wheel', function(E) {
+        if (!W) return;
+        E.preventDefault();
+        var P = Local(E), NewS = Math.max(FitScale(), Math.min(8, S * (E.deltaY < 0 ? 1.25 : 0.8)));
+        if (NewS <= FitScale()) { Fitted = true; Render(); } else ZoomAt(NewS, P[0], P[1]);
+    }, { passive: false });
+    View.addEventListener('contextmenu', function(E) { E.preventDefault(); });
+    View.addEventListener('pointerdown', function(E) {
+        if (E.target.closest('.cmp-tools')) return;
+        View.setPointerCapture(E.pointerId);
+        if (E.button !== 0 || E.shiftKey) { Mode = 'pan'; View.classList.add('panning'); Px = E.clientX; Py = E.clientY; }
+        else { Mode = 'split'; Split(E); }
+    });
+    View.addEventListener('pointermove', function(E) {
+        if (Mode === 'split') Split(E);
+        else if (Mode === 'pan') { Tx += E.clientX - Px; Ty += E.clientY - Py; Px = E.clientX; Py = E.clientY; Fitted = false; Render(); }
+    });
+    View.addEventListener('pointerup', function() { Mode = null; View.classList.remove('panning'); });
+    View.addEventListener('dblclick', function(E) {
+        if (E.target.closest('.cmp-tools')) return;
+        var P = Local(E); ZoomAt(S >= 1 ? (S * 2 > 8 ? 1 : S * 2) : 1, P[0], P[1]);
+    });
+    Array.from(document.querySelectorAll('.cmp-zoom')).forEach(function(B) {
+        B.addEventListener('click', function() {
+            var Z = +B.dataset.z;
+            if (Z === 0) { Fitted = true; Render(); } else ZoomAt(Z, View.clientWidth / 2, View.clientHeight / 2);
+        });
+    });
+    document.addEventListener('keydown', function(E) {
+        if (!W || /INPUT|SELECT|TEXTAREA/.test(E.target.tagName)) return;
+        if (E.key === 'ArrowLeft') { SplitX = Math.max(0, SplitX - 0.02); Render(); }
+        else if (E.key === 'ArrowRight') { SplitX = Math.min(1, SplitX + 0.02); Render(); }
+        else if (E.key === 'f' || E.key === 'F') { Fitted = true; Render(); }
+    });
+})();
+</script>
 <script>
 (function() {
     function $(id) { return document.getElementById(id); }

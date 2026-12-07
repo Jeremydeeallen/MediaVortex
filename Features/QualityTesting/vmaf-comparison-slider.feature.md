@@ -71,6 +71,8 @@ inspection) becomes a single page operators can bookmark.
 
 17. **TV-fair display normalization.** Comparison stills are extracted with a common display resolution applied symmetrically to source and transcoded streams: `scale=1920:1080:flags=lanczos,unsharp=5:5:0.5`. This approximates a generic TV upscaler so a 480p variant and a 1080p variant are compared on visually equal ground rather than being CSS-stretched by the browser. A "Native pixels" toggle bypasses normalization and extracts at native dimensions; the cache key includes view mode so toggling is instant after first use. The unsharp filter applies to both source and encoded so the comparison stays symmetric. Verifiable: open a 480p variant in default view; both images are 1920x1080 in the DOM; toggle Native pixels; both images render at the native scaled output dimensions; toggle back, no re-extraction (cache hit).
 
+18. **Pixel-level zoom and pan.** The comparison view zooms from fit-to-width up to 800%, centered on the cursor (mouse wheel, double-click, or Fit / 100% / 200% / 400% buttons), pans by right-drag or shift-drag, and renders image pixels as hard squares (no browser smoothing) at 100% and above. The divider stays draggable at every zoom level and splits the same image pixel column on both sides. Switching to another variant or timestamp whose stills have the same dimensions keeps the zoom level and position, so the operator can flip variants over the same few pixels. Verifiable: open any 4K comparison in Native pixels, double-click an eye, confirm one source pixel spans one screen pixel and the divider still reveals source vs transcoded; pick another variant from the list, confirm the view stays on the same eye at the same zoom.
+
 ## Status
 
 **NOT IMPLEMENTED** -- doc-first, awaiting operator approval of criteria.
@@ -78,7 +80,7 @@ inspection) becomes a single page operators can bookmark.
 ### Progress
 
 - [x] 1. Read existing UI patterns (`Activity.html`, `Queue.html`) -- both are Bootstrap 5 + jQuery + Flask Jinja2 templates. New page should match.
-- [x] 2. Decide on slider library: `img-comparison-slider` web component (no framework dep, drops in via single `<script>` tag, 4KB gzipped). Alternative is ~30 lines of vanilla CSS/JS using `clip-path`; library wins on polish and accessibility for ~zero cost.
+- [x] 2. Slider: inline vanilla `clip-path` viewer in `Templates/VmafCompare.html` (C18 zoom/pan needs control of the image transform, which the `img-comparison-slider` web component did not expose; also drops the unpkg CDN dependency).
 - [x] 3. Draft this feature doc with 10 success criteria
 - [ ] 4. Operator approval of criteria
 - [ ] 5. **Backend endpoint** `GET /api/QualityTest/CompareStills?attempt=<id>&ts=<seconds>` (~60 LOC):
@@ -89,11 +91,11 @@ inspection) becomes a single page operators can bookmark.
   - Errors -> structured JSON `{Success: false, ErrorMessage: '...'}` (matches existing API shape)
 - [ ] 6. **Backend route** `GET /VmafCompare` (~30 LOC Jinja2 template + Flask handler):
   - Reads `attempt` + `ts` from query string
-  - Renders a template that loads `img-comparison-slider` and the two still URLs from the API call above
+  - Renders a template with the inline compare viewer and the two still URLs from the API call above
   - Includes the timestamp input, "Apply" button, and bookmark-aware URL updating via `history.pushState`
 - [ ] 7. **Frontend template** `Templates/VmafCompare.html` (~120 LOC HTML/JS):
   - Bootstrap 5 layout (matches /Activity, /Queue)
-  - `<img-comparison-slider>` component with two `<img>` slots
+  - Inline zoom/pan compare viewer (C18) with two stacked `<img>` elements
   - Timestamp input (number, seconds) + Apply button
   - Quick-pick buttons for representative timestamps (1m, 5m, 10m, 15m)
   - Loading spinner during extraction
@@ -125,7 +127,7 @@ Scripts/Maintenance/CleanCompareCache.py     -- new cleanup script
 |---|---|
 | `Features/QualityTesting/QualityTestController.py` | Adds `GET /api/QualityTest/CompareStills` endpoint and `GET /VmafCompare` route |
 | `Features/QualityTesting/QualityTestingBusinessService.py` | Adds `GenerateComparisonStills(AttemptId, Timestamp)` method (reads paths, runs FFmpeg, caches) |
-| `Templates/VmafCompare.html` | New Bootstrap + `img-comparison-slider` page |
+| `Templates/VmafCompare.html` | Bootstrap page with inline zoom/pan compare viewer (C18) |
 | `Scripts/Maintenance/CleanCompareCache.py` | Stills cache cleanup script |
 | `Features/QualityTesting/vmaf-comparison-slider.feature.md` | This doc |
 

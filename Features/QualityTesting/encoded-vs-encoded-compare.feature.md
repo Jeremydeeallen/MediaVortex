@@ -106,7 +106,7 @@ No backend changes. CompareStills and CompareStillsBatch endpoints already produ
 
 ## Out of Scope (deferred)
 
-- **3-way view (source + peer A + peer B simultaneously)**: not feasible with `<img-comparison-slider>` which is 2-way by design. A future feature could add a separate 3-pane view.
+- **3-way view (source + peer A + peer B simultaneously)**: not feasible with the compare viewer, which is 2-way by design. A future feature could add a separate 3-pane view.
 - **Cross-source comparison**: comparing variant A from source X against variant A from source Y. Different conceptual question (cross-source quality trend, not within-source variant choice); separate feature when needed.
 - **Annotation / labelling**: marking a peer-vs-peer comparison as "B preferred over A" persistently in the DB for trending. Not in this feature's scope.
 
