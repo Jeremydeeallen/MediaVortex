@@ -1,0 +1,87 @@
+{
+ "Name": "ICQ shortlist - 25fps dark (754651)",
+ "Purpose": "Check the ICQ 30-38 shortlist for banding and texture loss on dark, low-light 4K content.",
+ "SourcePath": "X:\\Videos\\Test\\25fps dark - SRC 16.3Mbps.mp4",
+ "SourceSizeBytes": 247922039,
+ "SourceKbps": 16297,
+ "SourceFps": 25,
+ "SourceDescription": "2-min clip at 40% of MediaFile 754651 (EternalDesire 24.01.23), 3840x2160 25fps H.264, letterboxed; darkest of 36 sampled (brightness 71), motion TI 5.7.",
+ "KeyMoments": [
+  {
+   "Label": "Typical frame (dark gradients)",
+   "Seconds": 12.88
+  },
+  {
+   "Label": "Worst frame (face, motion)",
+   "Seconds": 116.28
+  }
+ ],
+ "Variants": [
+  {
+   "Label": "ICQ30",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
+   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ30 2.1Mbps.mp4",
+   "SizeBytes": 31601120,
+   "Kbps": 2077,
+   "EncodeSeconds": 35,
+   "VmafMean": 91.61,
+   "VmafP10": 87.88,
+   "VmafP1": 85.72,
+   "VmafMin": 83.19,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ32",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 32",
+   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ32 1.5Mbps.mp4",
+   "SizeBytes": 23233835,
+   "Kbps": 1527,
+   "EncodeSeconds": 35,
+   "VmafMean": 89.48,
+   "VmafP10": 85.09,
+   "VmafP1": 82.4,
+   "VmafMin": 78.94,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ34",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 34",
+   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ34 1.1Mbps.mp4",
+   "SizeBytes": 17064339,
+   "Kbps": 1122,
+   "EncodeSeconds": 35,
+   "VmafMean": 86.59,
+   "VmafP10": 81.61,
+   "VmafP1": 78.71,
+   "VmafMin": 74.25,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ36",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 36",
+   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ36 0.8Mbps.mp4",
+   "SizeBytes": 12887694,
+   "Kbps": 847,
+   "EncodeSeconds": 35,
+   "VmafMean": 83.42,
+   "VmafP10": 77.9,
+   "VmafP1": 74.47,
+   "VmafMin": 70.51,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ38",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 38",
+   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ38 0.6Mbps.mp4",
+   "SizeBytes": 9537477,
+   "Kbps": 627,
+   "EncodeSeconds": 35,
+   "VmafMean": 79.34,
+   "VmafP10": 73.31,
+   "VmafP1": 69.35,
+   "VmafMin": 65.48,
+   "Verdict": null
+  }
+ ],
+ "Findings": "Darkest of 36 sampled 4K files. No banding at any ICQ (10-bit holds the dark gradients). The source's fine sensor grain is removed at every level; sofa fabric and hair texture smooth progressively from ICQ34 upward. ICQ30 = 2.1 Mbps - under the ~3 Mbps 4K floor idea."
+}

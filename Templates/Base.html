@@ -73,6 +73,11 @@
                               title="Files at or above the FailureBudgetConfig cap"></span>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'QualityTest.VmafComparePage' %}active{% endif %}" href="/VmafCompare">
+                            <i class="fas fa-images"></i> Quality Test
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {% if request.endpoint in ['status', 'sql_queries', 'optimization', 'settings'] or (request.endpoint and request.endpoint.startswith('audio_normalization.')) %}active{% endif %}" href="/settings">
                             <i class="fas fa-tools"></i> Admin
                         </a>

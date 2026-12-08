@@ -1,11 +1,11 @@
 {% extends "Base.html" %}
 
-{% block title %}VMAF Compare - MediaVortex{% endblock %}
+{% block title %}Quality Test - MediaVortex{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0"><i class="fas fa-images me-2"></i>VMAF Comparison</h1>
+        <h1 class="h3 mb-0"><i class="fas fa-images me-2"></i>Quality Test</h1>
     </div>
 
     <div class="card mb-3">
@@ -91,6 +91,7 @@
             <div id="VpPills" class="d-flex flex-wrap gap-2 d-none"></div>
             <div id="VpTestDetail">
             <div id="VpPurpose" class="mb-1"></div>
+            <div id="VpFindings" class="alert alert-success py-2 px-3 mb-2 small d-none" style="white-space:pre-line;"></div>
             <div id="VpSource" class="small text-muted mb-2"></div>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <span class="small text-muted">Key moments:</span>
@@ -716,7 +717,7 @@
                 $('TbBody').innerHTML = D.Rows.map(function(R) {
                     var When = R.ModifiedAt ? R.ModifiedAt.replace('T', ' ').substring(0, 16) : '-';
                     return '<tr class="tb-row" data-test="' + R.TestId + '" style="cursor:pointer;">' +
-                        '<td><strong>' + EscapeHtml(R.TestName) + '</strong>' + (R.Purpose ? '<div class="text-muted">' + EscapeHtml(R.Purpose) + '</div>' : '') + '</td>' +
+                        '<td><strong>' + EscapeHtml(R.TestName) + '</strong>' + (R.HasFindings ? ' <span class="badge bg-success">findings</span>' : '') + (R.Purpose ? '<div class="text-muted">' + EscapeHtml(R.Purpose) + '</div>' : '') + '</td>' +
                         '<td><div style="max-width:420px;" title="' + EscapeHtml(R.SourcePath) + '"><span class="d-block text-truncate">' + EscapeHtml(R.SourceFileName) + '</span></div></td>' +
                         '<td><span class="badge bg-secondary">' + R.VariantCount + '</span></td>' +
                         '<td><small class="text-muted">' + EscapeHtml(When) + '</small></td>' +
@@ -775,6 +776,8 @@
                 $('VpTestDetail').classList.remove('d-none');
                 $('VpTitle').textContent = D.TestName;
                 $('VpPurpose').textContent = D.Purpose || '';
+                $('VpFindings').textContent = D.Findings ? 'Findings: ' + D.Findings : '';
+                $('VpFindings').classList.toggle('d-none', !D.Findings);
                 $('VpSource').innerHTML = '<strong>Source:</strong> ' + EscapeHtml(D.SourceFileName) +
                     ' &middot; ' + FmtMb(D.SourceSizeBytes) + (D.SourceKbps ? ' &middot; ' + D.SourceKbps.toLocaleString() + ' kbps' : '') +
                     (D.SourceFps ? ' &middot; ' + D.SourceFps + ' fps' : '') +

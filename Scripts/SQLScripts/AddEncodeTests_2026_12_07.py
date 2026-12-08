@@ -46,6 +46,7 @@ def Run():
     Db.ExecuteNonQuery(CreateTests)
     Db.ExecuteNonQuery(CreateVariants)
     Db.ExecuteNonQuery("CREATE INDEX IF NOT EXISTS ix_encodetests_createdat ON EncodeTests (CreatedAt DESC)")
+    Db.ExecuteNonQuery("ALTER TABLE EncodeTests ADD COLUMN IF NOT EXISTS Findings TEXT NULL")
     print("  EncodeTests + EncodeTestVariants: present")
     return 0
 

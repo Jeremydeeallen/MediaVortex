@@ -1,0 +1,87 @@
+{
+ "Name": "ICQ shortlist - 60fps typical (43879)",
+ "Purpose": "Confirm the ICQ 30-38 shortlist on typical-motion 60fps 4K content.",
+ "SourcePath": "X:\\Videos\\Test\\60fps typical - SRC 22.2Mbps.mp4",
+ "SourceSizeBytes": 337437034,
+ "SourceKbps": 22200,
+ "SourceFps": 60,
+ "SourceDescription": "2-min clip at 40% of MediaFile 43879 (Watch4Beauty 25.08.31), 3840x2160 60fps H.264; motion TI 9.6 (60fps median), brightness 122.",
+ "KeyMoments": [
+  {
+   "Label": "Typical frame",
+   "Seconds": 16.15
+  },
+  {
+   "Label": "Worst frame",
+   "Seconds": 22.817
+  }
+ ],
+ "Variants": [
+  {
+   "Label": "ICQ30",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
+   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ30 6.5Mbps.mp4",
+   "SizeBytes": 98796262,
+   "Kbps": 6500,
+   "EncodeSeconds": 85,
+   "VmafMean": 91.55,
+   "VmafP10": 89.14,
+   "VmafP1": 86.26,
+   "VmafMin": 75.77,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ32",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 32",
+   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ32 4.7Mbps.mp4",
+   "SizeBytes": 71935352,
+   "Kbps": 4733,
+   "EncodeSeconds": 85,
+   "VmafMean": 89.3,
+   "VmafP10": 86.77,
+   "VmafP1": 82.78,
+   "VmafMin": 70.18,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ34",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 34",
+   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ34 3.4Mbps.mp4",
+   "SizeBytes": 52223175,
+   "Kbps": 3436,
+   "EncodeSeconds": 84,
+   "VmafMean": 86.24,
+   "VmafP10": 83.56,
+   "VmafP1": 78.02,
+   "VmafMin": 63.63,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ36",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 36",
+   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ36 2.6Mbps.mp4",
+   "SizeBytes": 39357978,
+   "Kbps": 2589,
+   "EncodeSeconds": 85,
+   "VmafMean": 82.88,
+   "VmafP10": 79.94,
+   "VmafP1": 72.79,
+   "VmafMin": 56.16,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ38",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 38",
+   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ38 1.9Mbps.mp4",
+   "SizeBytes": 29278194,
+   "Kbps": 1926,
+   "EncodeSeconds": 83,
+   "VmafMean": 78.6,
+   "VmafP10": 75.31,
+   "VmafP1": 66.45,
+   "VmafMin": 46.52,
+   "Verdict": null
+  }
+ ],
+ "Findings": "Real 4K detail (1080p round-trip PSNR 42 dB). ICQ30 = 6.5 Mbps at VMAF 91.6; ICQ34 = 3.4 Mbps at 86.2. ICQ30 sits well above the ~3 Mbps 4K floor idea, so a floor would not touch files like this."
+}

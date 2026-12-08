@@ -1,0 +1,113 @@
+{
+ "Name": "ICQ shortlist - 24fps typical (754842)",
+ "Purpose": "Find the 4K ICQ level that keeps skin, lace and foam texture on typical 24fps content (ICQ 26-38).",
+ "SourcePath": "X:\\Videos\\Test\\24fps typical - SRC 20.6Mbps.mp4",
+ "SourceSizeBytes": 312473120,
+ "SourceKbps": 20608,
+ "SourceFps": 23.976,
+ "SourceDescription": "2-min clip at 40% of MediaFile 754842 (BrazzersExxtra 26.11.05), 3840x2160 23.976fps H.264; motion TI 7.9 (sample median), brightness 161.",
+ "KeyMoments": [
+  {
+   "Label": "Typical frame",
+   "Seconds": 23.273
+  },
+  {
+   "Label": "Worst frame",
+   "Seconds": 98.932
+  }
+ ],
+ "Variants": [
+  {
+   "Label": "ICQ26",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 26",
+   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ26 3.0Mbps.mp4",
+   "SizeBytes": 45435140,
+   "Kbps": 2996,
+   "EncodeSeconds": 35,
+   "VmafMean": 95.69,
+   "VmafP10": 94.23,
+   "VmafP1": 92.76,
+   "VmafMin": 91.57,
+   "Verdict": "~3 Mbps floor candidate"
+  },
+  {
+   "Label": "ICQ28",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 28",
+   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ28 2.4Mbps.mp4",
+   "SizeBytes": 35952770,
+   "Kbps": 2371,
+   "EncodeSeconds": 35,
+   "VmafMean": 94.32,
+   "VmafP10": 92.61,
+   "VmafP1": 90.59,
+   "VmafMin": 89.05,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ30",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
+   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ30 1.8Mbps.mp4",
+   "SizeBytes": 27726835,
+   "Kbps": 1829,
+   "EncodeSeconds": 34,
+   "VmafMean": 92.5,
+   "VmafP10": 90.4,
+   "VmafP1": 87.67,
+   "VmafMin": 85.26,
+   "Verdict": "skin/lace/foam texture lost at 100%"
+  },
+  {
+   "Label": "ICQ32",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 32",
+   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ32 1.4Mbps.mp4",
+   "SizeBytes": 21514043,
+   "Kbps": 1419,
+   "EncodeSeconds": 35,
+   "VmafMean": 90.24,
+   "VmafP10": 87.68,
+   "VmafP1": 83.84,
+   "VmafMin": 80.47,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ34",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 34",
+   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ34 1.1Mbps.mp4",
+   "SizeBytes": 16776924,
+   "Kbps": 1106,
+   "EncodeSeconds": 35,
+   "VmafMean": 87.2,
+   "VmafP10": 84.1,
+   "VmafP1": 79.93,
+   "VmafMin": 75.91,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ36",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 36",
+   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ36 0.9Mbps.mp4",
+   "SizeBytes": 13382110,
+   "Kbps": 883,
+   "EncodeSeconds": 34,
+   "VmafMean": 83.88,
+   "VmafP10": 80.13,
+   "VmafP1": 74.9,
+   "VmafMin": 70.83,
+   "Verdict": null
+  },
+  {
+   "Label": "ICQ38",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 38",
+   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ38 0.7Mbps.mp4",
+   "SizeBytes": 10474772,
+   "Kbps": 691,
+   "EncodeSeconds": 34,
+   "VmafMean": 79.69,
+   "VmafP10": 75.31,
+   "VmafP1": 68.28,
+   "VmafMin": 63.11,
+   "Verdict": null
+  }
+ ],
+ "Findings": "Bright studio scene with large flat walls. ICQ30 = 1.8 Mbps scores VMAF 92.5 yet visibly loses skin pores, lace beading and soap-foam texture at 100% (heatmap hottest on lace and edges) - VMAF does not catch it. ICQ26 = 3.0 Mbps (VMAF 95.7) brings lace and edges back; skin grain stays smoother than source at every ICQ. Operator: ~1.8 Mbps is 1080p-class, 4K wants ~3 Mbps. Candidate rule: ICQ30 everywhere + 4K minimum ~3 Mbps (re-encode at a lower ICQ when the output lands under it)."
+}

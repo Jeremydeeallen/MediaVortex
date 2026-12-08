@@ -15,7 +15,7 @@ class TestEncodeTestRepository:
     def test_save_list_detail_resave(self):
         Repo = EncodeTestRepository()
         Name = f"_test-encode-{uuid.uuid4().hex[:8]}"
-        Test = {'Name': Name, 'Purpose': 'contract', 'SourcePath': 'X:\\Videos\\Test\\src.mp4', 'SourceSizeBytes': 1000,
+        Test = {'Name': Name, 'Purpose': 'contract', 'Findings': 'ICQ30 softens lace', 'SourcePath': 'X:\\Videos\\Test\\src.mp4', 'SourceSizeBytes': 1000,
                 'KeyMoments': [{'Label': 'Worst', 'Seconds': 57.167}]}
         try:
             TestId = Repo.Save(Test, [{'Label': 'B', 'SizeBytes': 100, 'VmafMean': 80.5}, {'Label': 'A', 'OutPath': None}])
@@ -24,6 +24,7 @@ class TestEncodeTestRepository:
             assert [V['Label'] for V in D['Variants']] == ['B', 'A']
             assert float(D['Variants'][0]['VmafMean']) == 80.5
             assert D['KeyMoments'] == [{'Label': 'Worst', 'Seconds': 57.167}]
+            assert D['Findings'] == 'ICQ30 softens lace'
             assert Repo.Save(Test, [{'Label': 'C'}]) == TestId
             assert [V['Label'] for V in Repo.GetDetail(TestId)['Variants']] == ['C']
         finally:
