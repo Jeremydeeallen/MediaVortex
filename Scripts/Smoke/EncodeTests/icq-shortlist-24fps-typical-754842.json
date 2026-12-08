@@ -109,5 +109,5 @@
    "Verdict": null
   }
  ],
- "Findings": "Bright studio scene with large flat walls. ICQ30 = 1.8 Mbps scores VMAF 92.5 yet visibly loses skin pores, lace beading and soap-foam texture at 100% (heatmap hottest on lace and edges) - VMAF does not catch it. ICQ26 = 3.0 Mbps (VMAF 95.7) brings lace and edges back; skin grain stays smoother than source at every ICQ. Operator: ~1.8 Mbps is 1080p-class, 4K wants ~3 Mbps. Candidate rule: ICQ30 everywhere + 4K minimum ~3 Mbps (re-encode at a lower ICQ when the output lands under it)."
+ "Findings": "Bright studio scene with large flat walls. ICQ30 = 1.8 Mbps scores VMAF 92.5 yet visibly loses skin pores, lace beading and soap-foam texture at 100% (heatmap hottest on lace and edges) - VMAF does not catch it. ICQ26 = 3.0 Mbps (VMAF 95.7) brings lace and edges back; skin grain stays smoother than source at every ICQ. Operator: ~1.8 Mbps is 1080p-class, 4K wants ~3 Mbps. Decided 2026-12-08 (operator, after viewing ICQ26 vs ICQ30): ICQ30 everywhere + 4K minimum ~3 Mbps (re-encode at a lower ICQ when the output lands under it); on this clip the floor lands at ICQ26."
 }
