@@ -1,7 +1,7 @@
 {
  "Name": "ICQ shortlist - 60fps typical (43879)",
  "Purpose": "Confirm the ICQ 30-38 shortlist on typical-motion 60fps 4K content.",
- "SourcePath": "X:\\Videos\\Test\\60fps typical - SRC 22.2Mbps.mp4",
+ "SourcePath": "X:\\Videos\\Test\\C00 60fps typical - SRC 4K 22.2Mbps.mp4",
  "SourceSizeBytes": 337437034,
  "SourceKbps": 22200,
  "SourceFps": 60,
@@ -18,9 +18,22 @@
  ],
  "Variants": [
   {
-   "Label": "ICQ30",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 22",
+   "SizeBytes": 155900999,
+   "Kbps": 10388,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null,
+   "Label": "C01 1080p ICQ22",
+   "OutPath": "X:\\Videos\\Test\\C01 60fps typical - 1080p ICQ22 10.4Mbps.mp4"
+  },
+  {
+   "Label": "C02 4K ICQ30",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
-   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ30 6.5Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\C02 60fps typical - 4K ICQ30 6.5Mbps.mp4",
    "SizeBytes": 98796262,
    "Kbps": 6500,
    "EncodeSeconds": 85,
@@ -31,9 +44,9 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ32",
+   "Label": "C03 4K ICQ32",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 32",
-   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ32 4.7Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\C03 60fps typical - 4K ICQ32 4.7Mbps.mp4",
    "SizeBytes": 71935352,
    "Kbps": 4733,
    "EncodeSeconds": 85,
@@ -44,9 +57,22 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ34",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 26",
+   "SizeBytes": 68035658,
+   "Kbps": 4533,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null,
+   "Label": "C04 1080p ICQ26",
+   "OutPath": "X:\\Videos\\Test\\C04 60fps typical - 1080p ICQ26 4.5Mbps.mp4"
+  },
+  {
+   "Label": "C05 4K ICQ34",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 34",
-   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ34 3.4Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\C05 60fps typical - 4K ICQ34 3.4Mbps.mp4",
    "SizeBytes": 52223175,
    "Kbps": 3436,
    "EncodeSeconds": 84,
@@ -57,9 +83,22 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ36",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
+   "SizeBytes": 39465943,
+   "Kbps": 2630,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null,
+   "Label": "C06 1080p ICQ30",
+   "OutPath": "X:\\Videos\\Test\\C06 60fps typical - 1080p ICQ30 2.6Mbps.mp4"
+  },
+  {
+   "Label": "C07 4K ICQ36",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 36",
-   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ36 2.6Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\C07 60fps typical - 4K ICQ36 2.6Mbps.mp4",
    "SizeBytes": 39357978,
    "Kbps": 2589,
    "EncodeSeconds": 85,
@@ -70,9 +109,9 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ38",
+   "Label": "C08 4K ICQ38",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 38",
-   "OutPath": "X:\\Videos\\Test\\60fps typical - ICQ38 1.9Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\C08 60fps typical - 4K ICQ38 1.9Mbps.mp4",
    "SizeBytes": 29278194,
    "Kbps": 1926,
    "EncodeSeconds": 83,

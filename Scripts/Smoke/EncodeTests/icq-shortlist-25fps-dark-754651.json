@@ -1,7 +1,7 @@
 {
  "Name": "ICQ shortlist - 25fps dark (754651)",
  "Purpose": "Check the ICQ 30-38 shortlist for banding and texture loss on dark, low-light 4K content.",
- "SourcePath": "X:\\Videos\\Test\\25fps dark - SRC 16.3Mbps.mp4",
+ "SourcePath": "X:\\Videos\\Test\\B00 25fps dark - SRC 4K 16.3Mbps.mp4",
  "SourceSizeBytes": 247922039,
  "SourceKbps": 16297,
  "SourceFps": 25,
@@ -18,9 +18,48 @@
  ],
  "Variants": [
   {
-   "Label": "ICQ30",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 26",
+   "SizeBytes": 58338493,
+   "Kbps": 3888,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null,
+   "Label": "B01 4K ICQ26",
+   "OutPath": "X:\\Videos\\Test\\B01 25fps dark - 4K ICQ26 3.9Mbps.mp4"
+  },
+  {
+   "Label": "B02 1080p ICQ22",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 22",
+   "OutPath": "X:\\Videos\\Test\\B02 25fps dark - 1080p ICQ22 3.7Mbps.mp4",
+   "SizeBytes": 54933734,
+   "Kbps": 3661,
+   "EncodeSeconds": 12,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 28",
+   "SizeBytes": 44287431,
+   "Kbps": 2952,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null,
+   "Label": "B03 4K ICQ28",
+   "OutPath": "X:\\Videos\\Test\\B03 25fps dark - 4K ICQ28 3.0Mbps.mp4"
+  },
+  {
+   "Label": "B04 4K ICQ30",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
-   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ30 2.1Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\B04 25fps dark - 4K ICQ30 2.1Mbps.mp4",
    "SizeBytes": 31601120,
    "Kbps": 2077,
    "EncodeSeconds": 35,
@@ -31,9 +70,22 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ32",
+   "Label": "B05 1080p ICQ26",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 26",
+   "OutPath": "X:\\Videos\\Test\\B05 25fps dark - 1080p ICQ26 1.6Mbps.mp4",
+   "SizeBytes": 23846030,
+   "Kbps": 1589,
+   "EncodeSeconds": 12,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "B06 4K ICQ32",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 32",
-   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ32 1.5Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\B06 25fps dark - 4K ICQ32 1.5Mbps.mp4",
    "SizeBytes": 23233835,
    "Kbps": 1527,
    "EncodeSeconds": 35,
@@ -44,9 +96,9 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ34",
+   "Label": "B07 4K ICQ34",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 34",
-   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ34 1.1Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\B07 25fps dark - 4K ICQ34 1.1Mbps.mp4",
    "SizeBytes": 17064339,
    "Kbps": 1122,
    "EncodeSeconds": 35,
@@ -57,9 +109,22 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ36",
+   "Label": "B08 1080p ICQ30",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
+   "OutPath": "X:\\Videos\\Test\\B08 25fps dark - 1080p ICQ30 0.9Mbps.mp4",
+   "SizeBytes": 13673486,
+   "Kbps": 911,
+   "EncodeSeconds": 12,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "B09 4K ICQ36",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 36",
-   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ36 0.8Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\B09 25fps dark - 4K ICQ36 0.8Mbps.mp4",
    "SizeBytes": 12887694,
    "Kbps": 847,
    "EncodeSeconds": 35,
@@ -70,9 +135,9 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ38",
+   "Label": "B10 4K ICQ38",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 38",
-   "OutPath": "X:\\Videos\\Test\\25fps dark - ICQ38 0.6Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\B10 25fps dark - 4K ICQ38 0.6Mbps.mp4",
    "SizeBytes": 9537477,
    "Kbps": 627,
    "EncodeSeconds": 35,

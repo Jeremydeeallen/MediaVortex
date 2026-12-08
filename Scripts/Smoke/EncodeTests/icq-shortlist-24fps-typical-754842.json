@@ -1,7 +1,7 @@
 {
  "Name": "ICQ shortlist - 24fps typical (754842)",
  "Purpose": "Find the 4K ICQ level that keeps skin, lace and foam texture on typical 24fps content (ICQ 26-38).",
- "SourcePath": "X:\\Videos\\Test\\24fps typical - SRC 20.6Mbps.mp4",
+ "SourcePath": "X:\\Videos\\Test\\A00 24fps typical - SRC 4K 20.6Mbps.mp4",
  "SourceSizeBytes": 312473120,
  "SourceKbps": 20608,
  "SourceFps": 23.976,
@@ -18,9 +18,9 @@
  ],
  "Variants": [
   {
-   "Label": "ICQ26",
+   "Label": "A01 4K ICQ26",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 26",
-   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ26 3.0Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\A01 24fps typical - 4K ICQ26 3.0Mbps.mp4",
    "SizeBytes": 45435140,
    "Kbps": 2996,
    "EncodeSeconds": 35,
@@ -31,9 +31,22 @@
    "Verdict": "~3 Mbps floor candidate"
   },
   {
-   "Label": "ICQ28",
+   "Label": "A02 1080p ICQ22",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 22",
+   "OutPath": "X:\\Videos\\Test\\A02 24fps typical - 1080p ICQ22 2.8Mbps.mp4",
+   "SizeBytes": 41634317,
+   "Kbps": 2772,
+   "EncodeSeconds": 14,
+   "VmafMean": 98.22,
+   "VmafP10": 96.71,
+   "VmafP1": 95.1,
+   "VmafMin": 93.23,
+   "Verdict": null
+  },
+  {
+   "Label": "A03 4K ICQ28",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 28",
-   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ28 2.4Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\A03 24fps typical - 4K ICQ28 2.4Mbps.mp4",
    "SizeBytes": 35952770,
    "Kbps": 2371,
    "EncodeSeconds": 35,
@@ -44,9 +57,9 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ30",
+   "Label": "A04 4K ICQ30",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
-   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ30 1.8Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\A04 24fps typical - 4K ICQ30 1.8Mbps.mp4",
    "SizeBytes": 27726835,
    "Kbps": 1829,
    "EncodeSeconds": 34,
@@ -57,9 +70,9 @@
    "Verdict": "skin/lace/foam texture lost at 100%"
   },
   {
-   "Label": "ICQ32",
+   "Label": "A05 4K ICQ32",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 32",
-   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ32 1.4Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\A05 24fps typical - 4K ICQ32 1.4Mbps.mp4",
    "SizeBytes": 21514043,
    "Kbps": 1419,
    "EncodeSeconds": 35,
@@ -70,9 +83,22 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ34",
+   "Label": "A06 1080p ICQ26",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 26",
+   "OutPath": "X:\\Videos\\Test\\A06 24fps typical - 1080p ICQ26 1.3Mbps.mp4",
+   "SizeBytes": 19957645,
+   "Kbps": 1329,
+   "EncodeSeconds": 14,
+   "VmafMean": 93.59,
+   "VmafP10": 91.47,
+   "VmafP1": 88.37,
+   "VmafMin": 85.73,
+   "Verdict": null
+  },
+  {
+   "Label": "A07 4K ICQ34",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 34",
-   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ34 1.1Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\A07 24fps typical - 4K ICQ34 1.1Mbps.mp4",
    "SizeBytes": 16776924,
    "Kbps": 1106,
    "EncodeSeconds": 35,
@@ -83,9 +109,9 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ36",
+   "Label": "A08 4K ICQ36",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 36",
-   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ36 0.9Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\A08 24fps typical - 4K ICQ36 0.9Mbps.mp4",
    "SizeBytes": 13382110,
    "Kbps": 883,
    "EncodeSeconds": 34,
@@ -96,9 +122,22 @@
    "Verdict": null
   },
   {
-   "Label": "ICQ38",
+   "Label": "A09 1080p ICQ30",
+   "Settings": "downscaled to 1920x1080 (scale_qsv hq), av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30",
+   "OutPath": "X:\\Videos\\Test\\A09 24fps typical - 1080p ICQ30 0.8Mbps.mp4",
+   "SizeBytes": 12441544,
+   "Kbps": 828,
+   "EncodeSeconds": 14,
+   "VmafMean": 88.56,
+   "VmafP10": 85.54,
+   "VmafP1": 80.34,
+   "VmafMin": 75.86,
+   "Verdict": null
+  },
+  {
+   "Label": "A10 4K ICQ38",
    "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 38",
-   "OutPath": "X:\\Videos\\Test\\24fps typical - ICQ38 0.7Mbps.mp4",
+   "OutPath": "X:\\Videos\\Test\\A10 24fps typical - 4K ICQ38 0.7Mbps.mp4",
    "SizeBytes": 10474772,
    "Kbps": 691,
    "EncodeSeconds": 34,
