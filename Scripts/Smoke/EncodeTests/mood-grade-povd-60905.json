@@ -1,0 +1,52 @@
+{
+ "Name": "Mood grade - POVD Thea Summers",
+ "Purpose": "Can a colour grade during the transcode make a bright scene feel like the Valeria Mint (EternalDesire 24.01.23) lighting? Target look: brightness 93, contrast 120, saturation 17, warmth 4.",
+ "Findings": "Original: brightness 164, contrast 85, saturation 10.9, warmth 5.4. Subtle: brightness 148, contrast 87, saturation 11.0, warmth 4.9. Moody: brightness 113, contrast 83, saturation 10.0, warmth 5.7. Low-key: brightness 85, contrast 78, saturation 9.1, warmth 4.5. Grade 3 reaches the target brightness; contrast falls instead of rising toward 120 because the curves pull highlights down as well as mids. Operator verdict pending (TV).",
+ "SourcePath": "X:\\Videos\\Test\\A0 POVD Thea Summers - original.mp4",
+ "SourceSizeBytes": 86782964,
+ "SourceKbps": 11563,
+ "SourceFps": null,
+ "SourceDescription": "60 s clip at 40% of MediaFile 60905 (POVD.26.01.30.Thea.Summers.Lubricated.Lust.XXX.2160p.MP4-WRB), bright, flat studio light; encoded ungraded at the same settings as the grades so only the grade differs. Compare against R0 Valeria Mint - target look.mp4 in the same folder.",
+ "KeyMoments": [],
+ "Variants": [
+  {
+   "Label": "A1 grade 1 subtle",
+   "Settings": "curves mids -5% (0.3->0.25, 0.6->0.52, 1->0.96), colorbalance mids slightly cooler (r-0.02 b+0.02); 4K AV1 QSV preset 1, 10-bit, ICQ 24 (near-transparent, same for every version)",
+   "OutPath": "X:\\Videos\\Test\\A1 POVD Thea Summers - grade 1 subtle.mp4",
+   "SizeBytes": 82735036,
+   "Kbps": 11023,
+   "EncodeSeconds": 296,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "A2 grade 2 moody",
+   "Settings": "curves mids/highlights down (0.5->0.37, 1->0.88), cooler (r-0.04 b+0.04), saturation x1.08, vignette PI/5; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (near-transparent, same for every version)",
+   "OutPath": "X:\\Videos\\Test\\A2 POVD Thea Summers - grade 2 moody.mp4",
+   "SizeBytes": 73209403,
+   "Kbps": 9754,
+   "EncodeSeconds": 499,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "A3 grade 3 low-key",
+   "Settings": "curves deep (0.5->0.28, 1->0.80), cooler (r-0.05 b+0.05), saturation x1.12, vignette PI/4; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (near-transparent, same for every version)",
+   "OutPath": "X:\\Videos\\Test\\A3 POVD Thea Summers - grade 3 low-key.mp4",
+   "SizeBytes": 61530653,
+   "Kbps": 8198,
+   "EncodeSeconds": 504,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  }
+ ]
+}

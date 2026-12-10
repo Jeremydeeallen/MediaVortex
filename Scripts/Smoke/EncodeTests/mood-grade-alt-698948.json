@@ -1,0 +1,52 @@
+{
+ "Name": "Mood grade - AltErotic Karma Rx",
+ "Purpose": "Can a colour grade during the transcode make a bright scene feel like the Valeria Mint (EternalDesire 24.01.23) lighting? Target look: brightness 93, contrast 120, saturation 17, warmth 4.",
+ "Findings": "Original: brightness 169, contrast 147, saturation 14.3, warmth 15.0. Subtle: brightness 156, contrast 149, saturation 14.1, warmth 14.7. Moody: brightness 117, contrast 116, saturation 12.7, warmth 14.1. Low-key: brightness 90, contrast 103, saturation 11.4, warmth 12.8. Grade 3 reaches the target brightness; contrast falls instead of rising toward 120 because the curves pull highlights down as well as mids. Operator verdict pending (TV).",
+ "SourcePath": "X:\\Videos\\Test\\C0 AltErotic Karma Rx - original.mp4",
+ "SourceSizeBytes": 181142098,
+ "SourceKbps": 24155,
+ "SourceFps": null,
+ "SourceDescription": "60 s clip at 40% of MediaFile 698948 (AltErotic.19.02.13.Karma.Rx.Masturbates.In.The.Bedroom.XXX.2160p.MP4-GAPFiLL), bright and already contrasty; encoded ungraded at the same settings as the grades so only the grade differs. Compare against R0 Valeria Mint - target look.mp4 in the same folder.",
+ "KeyMoments": [],
+ "Variants": [
+  {
+   "Label": "C1 grade 1 subtle",
+   "Settings": "curves mids -5% (0.3->0.25, 0.6->0.52, 1->0.96), colorbalance mids slightly cooler (r-0.02 b+0.02); 4K AV1 QSV preset 1, 10-bit, ICQ 24 (near-transparent, same for every version)",
+   "OutPath": "X:\\Videos\\Test\\C1 AltErotic Karma Rx - grade 1 subtle.mp4",
+   "SizeBytes": 171929148,
+   "Kbps": 22926,
+   "EncodeSeconds": 131,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "C2 grade 2 moody",
+   "Settings": "curves mids/highlights down (0.5->0.37, 1->0.88), cooler (r-0.04 b+0.04), saturation x1.08, vignette PI/5; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (near-transparent, same for every version)",
+   "OutPath": "X:\\Videos\\Test\\C2 AltErotic Karma Rx - grade 2 moody.mp4",
+   "SizeBytes": 150204709,
+   "Kbps": 20030,
+   "EncodeSeconds": 224,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "C3 grade 3 low-key",
+   "Settings": "curves deep (0.5->0.28, 1->0.80), cooler (r-0.05 b+0.05), saturation x1.12, vignette PI/4; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (near-transparent, same for every version)",
+   "OutPath": "X:\\Videos\\Test\\C3 AltErotic Karma Rx - grade 3 low-key.mp4",
+   "SizeBytes": 125208021,
+   "Kbps": 16696,
+   "EncodeSeconds": 228,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  }
+ ]
+}
