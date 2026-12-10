@@ -1,7 +1,7 @@
 {
  "Name": "Mood grade - PornMegaLoad Cat",
  "Purpose": "Can a colour grade during the transcode make a bright scene feel like the Valeria Mint (EternalDesire 24.01.23) lighting? Target look: brightness 93, contrast 120, saturation 17, warmth 4.",
- "Findings": "Original: brightness 188, contrast 137, saturation 10.0, warmth 7.1. Subtle: brightness 176, contrast 141, saturation 10.0, warmth 6.8. Moody: brightness 134, contrast 125, saturation 9.7, warmth 6.4. Low-key: brightness 106, contrast 119, saturation 8.8, warmth 5.5. Grade 3 reaches the target brightness; contrast falls instead of rising toward 120 because the curves pull highlights down as well as mids. Operator verdict pending (TV).",
+ "Findings": "Original: brightness 188, contrast 137, saturation 10.0, warmth 7.1. Subtle: brightness 176, contrast 141, saturation 10.0, warmth 6.8. Moody: brightness 134, contrast 125, saturation 9.7, warmth 6.4. Low-key: brightness 106, contrast 119, saturation 8.8, warmth 5.5. Grade 3 reaches the target brightness; contrast falls instead of rising toward 120 because the curves pull highlights down as well as mids. Operator verdict (TV, 2026-12-10): grade 2 (moody) is the pick on all three scenes; wants more contrast / more vivid, and test clips from further into the video.",
  "SourcePath": "X:\\Videos\\Test\\B0 PornMegaLoad Cat - original.mp4",
  "SourceSizeBytes": 56399145,
  "SourceKbps": 7508,
@@ -33,7 +33,7 @@
    "VmafP10": null,
    "VmafP1": null,
    "VmafMin": null,
-   "Verdict": null
+   "Verdict": "operator pick"
   },
   {
    "Label": "B3 grade 3 low-key",
