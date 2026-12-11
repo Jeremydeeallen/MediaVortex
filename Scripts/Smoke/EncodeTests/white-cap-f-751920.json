@@ -1,0 +1,52 @@
+{
+ "Name": "White-cap grade - Hope Fontaine DoggVision Anal",
+ "Purpose": "Do highlight roll-off grades (contrast kept, whites capped) remove eye strain on bright white-background 4K scenes while keeping the moody grade-2 feel? Target look (Valeria Mint clip): brightness 78-93, p90 133, peak 204.",
+ "Findings": "42% of the frame near-white in the source. Original b147 c134 p90 203 peak 236 s13.9 w18.4; soft cap b101 c119 p90 158 peak 192 s11.2 w14.5; +vivid b101 c118 p90 157 peak 192 s14.0 w18.4; firm cap b96 c111 p90 148 peak 178 s12.7 w16.8 (8-bit levels, 235 = white; b brightness, c contrast p90-p10, s saturation, w warmth). Operator verdict pending (TV).",
+ "SourcePath": "X:\\Videos\\Test\\F0 Hope Fontaine DoggVision Anal - original.mp4",
+ "SourceSizeBytes": 125221463,
+ "SourceKbps": 16696,
+ "SourceFps": null,
+ "SourceDescription": "60 s clip at 70% of MediaFile 751920 (DoggVision.26.10.22.Hope.Fontaine.Anal.Extra.1.Huge.Cock.Meet.Tiny.Anal.Nympho.Part.2.XXX.2160p); picked for near-white area (42% of frame >= 220). Every version encoded identically so only the grade differs.",
+ "KeyMoments": [],
+ "Variants": [
+  {
+   "Label": "F1 contrast + soft white cap",
+   "Settings": "S-curve with highlight roll-off, whites capped ~85% (0.5->0.37, 0.85->0.73, 1->0.85), saturation x1.08, cooler (colorbalance mids r-0.04 b+0.04), vignette PI/5; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (same for every version)",
+   "OutPath": "X:\\Videos\\Test\\F1 Hope Fontaine DoggVision Anal - contrast + soft white cap.mp4",
+   "SizeBytes": 97048006,
+   "Kbps": 12940,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "F2 contrast + vivid + soft white cap",
+   "Settings": "S-curve with highlight roll-off, whites capped ~85% (0.5->0.37, 0.85->0.73, 1->0.85), vibrance 0.25, saturation x1.05, cooler (colorbalance mids r-0.04 b+0.04), vignette PI/5; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (same for every version)",
+   "OutPath": "X:\\Videos\\Test\\F2 Hope Fontaine DoggVision Anal - contrast + vivid + soft white cap.mp4",
+   "SizeBytes": 103010393,
+   "Kbps": 13735,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "F3 contrast + vivid + firm white cap",
+   "Settings": "S-curve with firm roll-off, whites capped ~78% (0.5->0.36, 0.85->0.68, 1->0.78), vibrance 0.25, saturation x1.05, cooler (colorbalance mids r-0.04 b+0.04), vignette PI/5; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (same for every version)",
+   "OutPath": "X:\\Videos\\Test\\F3 Hope Fontaine DoggVision Anal - contrast + vivid + firm white cap.mp4",
+   "SizeBytes": 93736169,
+   "Kbps": 12498,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  }
+ ]
+}

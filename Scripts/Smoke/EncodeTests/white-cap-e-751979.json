@@ -1,0 +1,52 @@
+{
+ "Name": "White-cap grade - Kira Noir AllBlackX Anal",
+ "Purpose": "Do highlight roll-off grades (contrast kept, whites capped) remove eye strain on bright white-background 4K scenes while keeping the moody grade-2 feel? Target look (Valeria Mint clip): brightness 78-93, p90 133, peak 204.",
+ "Findings": "42% of the frame near-white in the source. Original b157 c143 p90 232 peak 250 s22.9 w31.4; soft cap b105 c97 p90 148 peak 186 s20.2 w28.1; +vivid b105 c96 p90 148 peak 186 s26.1 w36.3; firm cap b100 c90 p90 140 peak 172 s23.7 w32.9 (8-bit levels, 235 = white; b brightness, c contrast p90-p10, s saturation, w warmth). Operator verdict pending (TV).",
+ "SourcePath": "X:\\Videos\\Test\\E0 Kira Noir AllBlackX Anal - original.mp4",
+ "SourceSizeBytes": 71917728,
+ "SourceKbps": 9573,
+ "SourceFps": null,
+ "SourceDescription": "60 s clip at 70% of MediaFile 751979 (AllBlackX.20.01.26.Kira.Noir.All.Anal.Ebony.Hottie.XXX.2160p.MP4-KTR-Pornfuscated); picked for near-white area (42% of frame >= 220). Every version encoded identically so only the grade differs.",
+ "KeyMoments": [],
+ "Variants": [
+  {
+   "Label": "E1 contrast + soft white cap",
+   "Settings": "S-curve with highlight roll-off, whites capped ~85% (0.5->0.37, 0.85->0.73, 1->0.85), saturation x1.08, cooler (colorbalance mids r-0.04 b+0.04), vignette PI/5; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (same for every version)",
+   "OutPath": "X:\\Videos\\Test\\E1 Kira Noir AllBlackX Anal - contrast + soft white cap.mp4",
+   "SizeBytes": 57396269,
+   "Kbps": 7640,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "E2 contrast + vivid + soft white cap",
+   "Settings": "S-curve with highlight roll-off, whites capped ~85% (0.5->0.37, 0.85->0.73, 1->0.85), vibrance 0.25, saturation x1.05, cooler (colorbalance mids r-0.04 b+0.04), vignette PI/5; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (same for every version)",
+   "OutPath": "X:\\Videos\\Test\\E2 Kira Noir AllBlackX Anal - contrast + vivid + soft white cap.mp4",
+   "SizeBytes": 61108593,
+   "Kbps": 8134,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  },
+  {
+   "Label": "E3 contrast + vivid + firm white cap",
+   "Settings": "S-curve with firm roll-off, whites capped ~78% (0.5->0.36, 0.85->0.68, 1->0.78), vibrance 0.25, saturation x1.05, cooler (colorbalance mids r-0.04 b+0.04), vignette PI/5; 4K AV1 QSV preset 1, 10-bit, ICQ 24 (same for every version)",
+   "OutPath": "X:\\Videos\\Test\\E3 Kira Noir AllBlackX Anal - contrast + vivid + firm white cap.mp4",
+   "SizeBytes": 57262304,
+   "Kbps": 7622,
+   "EncodeSeconds": null,
+   "VmafMean": null,
+   "VmafP10": null,
+   "VmafP1": null,
+   "VmafMin": null,
+   "Verdict": null
+  }
+ ]
+}
