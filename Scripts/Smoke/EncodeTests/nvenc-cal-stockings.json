@@ -1,0 +1,78 @@
+{
+ "Name": "NVENC calibration - Stockings 60fps",
+ "Purpose": "Find the dot (RTX 4060, av1_nvenc) constant-quality setting and preset that match wakko QSV ICQ30, the 4K xxx rule, in quality, size and speed.",
+ "Findings": "QSV ICQ30: 12881 kbps, VMAF 91.9 / P10 88.9. NVENC's cq scale is not QSV's: cq 30 = 8.5 Mbps / VMAF 99 on the 24fps clip. p7+uhq+fullres matches QSV ICQ30 at cq 46-48 with 10-15% smaller files but is ~4.4x slower than QSV. p4+hq at cq 45 matches QSV ICQ30 on mean and P10 across dark, 60fps and Stockings (cq 44 there), files +3-8%, 1.5x faster than QSV, better worst frames on 60fps. Decision: dot = av1_nvenc p4 hq cq 45 (10-bit, AQ, lookahead 16), same 3 Mbps 4K floor. Operator TV check of the N1/N2 and N3/N4 pairs pending.",
+ "SourcePath": "X:\\Videos\\Test\\D00 Stockings 60fps - SRC 4K 38.0Mbps.mp4",
+ "SourceSizeBytes": null,
+ "SourceKbps": null,
+ "SourceFps": 60,
+ "SourceDescription": "Same 2-minute source cut as the ICQ shortlist tests; NVENC encodes and VMAF (vmaf_4k_v0.6.1, exact frame rate) on dot.",
+ "KeyMoments": [],
+ "Variants": [
+  {
+   "Label": "p7 cq40",
+   "Settings": "av1_nvenc preset p7, tune uhq, multipass fullres, lookahead 32 level 3, -hwaccel cuda, -rc vbr -cq N -b:v 0, 10-bit (highbitdepth), spatial + temporal AQ",
+   "OutPath": null,
+   "SizeBytes": 265538107,
+   "Kbps": 17702,
+   "EncodeSeconds": 378,
+   "VmafMean": 95.25,
+   "VmafP10": 92.47,
+   "VmafP1": 89.27,
+   "VmafMin": 81.35,
+   "Verdict": null
+  },
+  {
+   "Label": "p7 cq44",
+   "Settings": "av1_nvenc preset p7, tune uhq, multipass fullres, lookahead 32 level 3, -hwaccel cuda, -rc vbr -cq N -b:v 0, 10-bit (highbitdepth), spatial + temporal AQ",
+   "OutPath": null,
+   "SizeBytes": 181680668,
+   "Kbps": 12112,
+   "EncodeSeconds": 378,
+   "VmafMean": 92.62,
+   "VmafP10": 89.49,
+   "VmafP1": 85.05,
+   "VmafMin": 75.7,
+   "Verdict": null
+  },
+  {
+   "Label": "p7 cq48",
+   "Settings": "av1_nvenc preset p7, tune uhq, multipass fullres, lookahead 32 level 3, -hwaccel cuda, -rc vbr -cq N -b:v 0, 10-bit (highbitdepth), spatial + temporal AQ",
+   "OutPath": null,
+   "SizeBytes": 125164574,
+   "Kbps": 8344,
+   "EncodeSeconds": 379,
+   "VmafMean": 89.46,
+   "VmafP10": 85.92,
+   "VmafP1": 80.57,
+   "VmafMin": 70.83,
+   "Verdict": null
+  },
+  {
+   "Label": "p4 cq44",
+   "Settings": "av1_nvenc preset p4, tune hq, lookahead 16, -hwaccel cuda, -rc vbr -cq N -b:v 0, 10-bit (highbitdepth), spatial + temporal AQ",
+   "OutPath": null,
+   "SizeBytes": 198463603,
+   "Kbps": 13230,
+   "EncodeSeconds": 59,
+   "VmafMean": 91.76,
+   "VmafP10": 88.06,
+   "VmafP1": 84.67,
+   "VmafMin": 75.39,
+   "Verdict": null
+  },
+  {
+   "Label": "p4 cq45",
+   "Settings": "av1_nvenc preset p4, tune hq, lookahead 16, -hwaccel cuda, -rc vbr -cq N -b:v 0, 10-bit (highbitdepth), spatial + temporal AQ",
+   "OutPath": null,
+   "SizeBytes": 180210738,
+   "Kbps": 12014,
+   "EncodeSeconds": 59,
+   "VmafMean": 90.94,
+   "VmafP10": 87.14,
+   "VmafP1": 83.55,
+   "VmafMin": 74.29,
+   "Verdict": "production pick for dot (matches QSV ICQ30)"
+  }
+ ]
+}
