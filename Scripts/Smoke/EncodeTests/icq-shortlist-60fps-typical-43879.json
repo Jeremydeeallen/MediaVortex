@@ -22,10 +22,10 @@
    "SizeBytes": 155900999,
    "Kbps": 10388,
    "EncodeSeconds": null,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 94.82,
+   "VmafP10": 92.11,
+   "VmafP1": 90.32,
+   "VmafMin": 87.28,
    "Verdict": null,
    "Label": "C01 1080p ICQ22",
    "OutPath": "X:\\Videos\\Test\\C01 60fps typical - 1080p ICQ22 10.4Mbps.mp4"
@@ -61,10 +61,10 @@
    "SizeBytes": 68035658,
    "Kbps": 4533,
    "EncodeSeconds": null,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 89.95,
+   "VmafP10": 87.08,
+   "VmafP1": 84.98,
+   "VmafMin": 77.05,
    "Verdict": null,
    "Label": "C04 1080p ICQ26",
    "OutPath": "X:\\Videos\\Test\\C04 60fps typical - 1080p ICQ26 4.5Mbps.mp4"
@@ -87,10 +87,10 @@
    "SizeBytes": 39465943,
    "Kbps": 2630,
    "EncodeSeconds": null,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 85.15,
+   "VmafP10": 82.07,
+   "VmafP1": 79.31,
+   "VmafMin": 68.18,
    "Verdict": null,
    "Label": "C06 1080p ICQ30",
    "OutPath": "X:\\Videos\\Test\\C06 60fps typical - 1080p ICQ30 2.6Mbps.mp4"
@@ -122,5 +122,5 @@
    "Verdict": null
   }
  ],
- "Findings": "Real 4K detail (1080p round-trip PSNR 42 dB). ICQ30 = 6.5 Mbps at VMAF 91.6; ICQ34 = 3.4 Mbps at 86.2. ICQ30 sits well above the ~3 Mbps 4K floor idea, so a floor would not touch files like this. 4K vs 1080p (2026-12-08): perfect 1080p VMAF 96.6 (P10 94.0, min 92.0); fine-detail energy 43.2 dB (~5x 754842), real 4K detail. Kept: ICQ30 74%, ICQ34 65% -- more real detail to start with means more lost at the same ICQ. 1080p AV1 at ICQ22/26/30 = 10.4/4.5/2.6 Mbps."
+ "Findings": "Real 4K detail (1080p round-trip PSNR 42 dB). ICQ30 = 6.5 Mbps at VMAF 91.6; ICQ34 = 3.4 Mbps at 86.2. ICQ30 sits well above the ~3 Mbps 4K floor idea, so a floor would not touch files like this. 4K vs 1080p (2026-12-08): perfect 1080p VMAF 96.6 (P10 94.0, min 92.0); fine-detail energy 43.2 dB (~5x 754842), real 4K detail. Kept: ICQ30 74%, ICQ34 65% -- more real detail to start with means more lost at the same ICQ. 1080p AV1 at ICQ22/26/30 = 10.4/4.5/2.6 Mbps. 1080p VMAF: ICQ22 10.4 Mbps 94.8, ICQ26 4.5 Mbps 90.0 (min 77.1), ICQ30 2.6 Mbps 85.2 (min 68.2). Same size: 1080p ICQ26 4.5 Mbps 90.0 vs 4K ICQ32 4.7 Mbps 89.3; 1080p ICQ30 2.6 Mbps 85.2 vs 4K ICQ36 2.6 Mbps 82.9 -- 1080p slightly ahead by VMAF, which under-weights 4K detail."
 }

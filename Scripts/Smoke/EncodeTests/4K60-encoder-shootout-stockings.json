@@ -26,10 +26,10 @@
    "SizeBytes": 277098568,
    "Kbps": 18473,
    "EncodeSeconds": null,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 97.89,
+   "VmafP10": 95.71,
+   "VmafP1": 93.13,
+   "VmafMin": 87.34,
    "Verdict": null,
    "Label": "D01 1080p ICQ22",
    "OutPath": "X:\\Videos\\Test\\D01 Stockings 60fps - 1080p ICQ22 18.5Mbps.mp4"
@@ -52,10 +52,10 @@
    "SizeBytes": 141663508,
    "Kbps": 9444,
    "EncodeSeconds": null,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 93.11,
+   "VmafP10": 89.99,
+   "VmafP1": 86.62,
+   "VmafMin": 77.13,
    "Verdict": null,
    "Label": "D03 1080p ICQ26",
    "OutPath": "X:\\Videos\\Test\\D03 Stockings 60fps - 1080p ICQ26 9.4Mbps.mp4"
@@ -91,10 +91,10 @@
    "SizeBytes": 72268244,
    "Kbps": 4818,
    "EncodeSeconds": null,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 87.05,
+   "VmafP10": 83.17,
+   "VmafP1": 76.96,
+   "VmafMin": 66.34,
    "Verdict": null,
    "Label": "D06 1080p ICQ30",
    "OutPath": "X:\\Videos\\Test\\D06 Stockings 60fps - 1080p ICQ30 4.8Mbps.mp4"
@@ -295,5 +295,5 @@
    "Verdict": "not acceptable"
   }
  ],
- "Findings": "Hardest-motion 4K60 clip in the xxx library. Fixed ~6 Mbps VBR (current NVENC/QSV settings) lands at mean 83-86 on every variant; NVENC tuning (uhq/lookahead/10-bit) adds at most ~2.8 for 3.4x encode time. QSV ICQ34 matches NVENC-with-everything on worst frames at under 1/4 the encode time. Operator TV + 100% verdicts: ICQ30 about the same as source; ICQ34 starts softening (not terrible); ICQ38 sharp from the couch but lashes gone at 100%; ICQ40+ not acceptable. Dissolves are the worst frames for every encoder. 4K vs 1080p (2026-12-08): perfect 1080p VMAF 99.9 (P10 99.8, min 97.8) yet fine-detail energy 47.3 dB (~2x 754842), so not an upscale: the energy above 1080p is mostly grain/noise VMAF ignores. Kept: ICQ26 77% even at 25 Mbps, ICQ30 66%, ICQ34 54% -- QSV strips grain at any bitrate. 1080p AV1 at ICQ22/26/30 = 18.5/9.4/4.8 Mbps."
+ "Findings": "Hardest-motion 4K60 clip in the xxx library. Fixed ~6 Mbps VBR (current NVENC/QSV settings) lands at mean 83-86 on every variant; NVENC tuning (uhq/lookahead/10-bit) adds at most ~2.8 for 3.4x encode time. QSV ICQ34 matches NVENC-with-everything on worst frames at under 1/4 the encode time. Operator TV + 100% verdicts: ICQ30 about the same as source; ICQ34 starts softening (not terrible); ICQ38 sharp from the couch but lashes gone at 100%; ICQ40+ not acceptable. Dissolves are the worst frames for every encoder. 4K vs 1080p (2026-12-08): perfect 1080p VMAF 99.9 (P10 99.8, min 97.8) yet fine-detail energy 47.3 dB (~2x 754842), so not an upscale: the energy above 1080p is mostly grain/noise VMAF ignores. Kept: ICQ26 77% even at 25 Mbps, ICQ30 66%, ICQ34 54% -- QSV strips grain at any bitrate. 1080p AV1 at ICQ22/26/30 = 18.5/9.4/4.8 Mbps. 1080p VMAF: ICQ22 18.5 Mbps 97.9, ICQ26 9.4 Mbps 93.1, ICQ30 4.8 Mbps 87.1. Same size: 1080p ICQ26 9.4 Mbps 93.1 vs 4K ICQ32 8.9 Mbps 88.9; 1080p ICQ30 4.8 Mbps 87.1 vs 4K ICQ36 4.4 Mbps 81.5 -- 1080p ahead by 4-6 points, consistent with a perfect 1080p scoring 99.9 here."
 }

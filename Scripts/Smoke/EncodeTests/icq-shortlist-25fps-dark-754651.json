@@ -22,10 +22,10 @@
    "SizeBytes": 58338493,
    "Kbps": 3888,
    "EncodeSeconds": null,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 94.69,
+   "VmafP10": 92.17,
+   "VmafP1": 90.68,
+   "VmafMin": 89.13,
    "Verdict": null,
    "Label": "B01 4K ICQ26",
    "OutPath": "X:\\Videos\\Test\\B01 25fps dark - 4K ICQ26 3.9Mbps.mp4"
@@ -48,10 +48,10 @@
    "SizeBytes": 44287431,
    "Kbps": 2952,
    "EncodeSeconds": null,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 93.43,
+   "VmafP10": 90.31,
+   "VmafP1": 88.38,
+   "VmafMin": 86.6,
    "Verdict": null,
    "Label": "B03 4K ICQ28",
    "OutPath": "X:\\Videos\\Test\\B03 25fps dark - 4K ICQ28 3.0Mbps.mp4"
@@ -148,5 +148,5 @@
    "Verdict": null
   }
  ],
- "Findings": "Darkest of 36 sampled 4K files. No banding at any ICQ (10-bit holds the dark gradients). The source's fine sensor grain is removed at every level; sofa fabric and hair texture smooth progressively from ICQ34 upward. ICQ30 = 2.1 Mbps - under the ~3 Mbps 4K floor idea. 4K vs 1080p (2026-12-08): perfect 1080p VMAF 94.6 (P10 91.8, min 90.9), the lowest of the four, so this clip carries the most content above 1080p. Fine-detail energy: 40.4 dB, the most of the four (likely low-light grain/noise). Kept: ICQ30 80%, ICQ34 71%. 1080p AV1: ICQ22 3.7 Mbps VMAF 93.7, ICQ26 1.6 Mbps 89.1, ICQ30 0.9 Mbps 84.5 -- 1080p loses clearly here, unlike the soft 24fps clip. 4K ICQ26 (3.9 Mbps) / ICQ28 (3.0 Mbps, the floor-sized version) added 2026-12-09. Source is the Valeria Mint scene (EternalDesire 24.01.23), the operator's reference for the lighting look."
+ "Findings": "Darkest of 36 sampled 4K files. No banding at any ICQ (10-bit holds the dark gradients). The source's fine sensor grain is removed at every level; sofa fabric and hair texture smooth progressively from ICQ34 upward. ICQ30 = 2.1 Mbps - under the ~3 Mbps 4K floor idea. 4K vs 1080p (2026-12-08): perfect 1080p VMAF 94.6 (P10 91.8, min 90.9), the lowest of the four, so this clip carries the most content above 1080p. Fine-detail energy: 40.4 dB, the most of the four (likely low-light grain/noise). Kept: ICQ30 80%, ICQ34 71%. 1080p AV1: ICQ22 3.7 Mbps VMAF 93.7, ICQ26 1.6 Mbps 89.1, ICQ30 0.9 Mbps 84.5 -- 1080p loses clearly here, unlike the soft 24fps clip. 4K ICQ26 (3.9 Mbps) / ICQ28 (3.0 Mbps, the floor-sized version) added 2026-12-09. Source is the Valeria Mint scene (EternalDesire 24.01.23), the operator's reference for the lighting look. Same size (VMAF): 4K ICQ28 3.0 Mbps 93.4 vs 1080p ICQ22 3.7 Mbps 93.7 -- equal score, 4K file 20% smaller; 4K ICQ26 3.9 Mbps 94.7."
 }
