@@ -1,14 +1,27 @@
 {
  "Name": "NVENC calibration - 60fps typical (43879)",
  "Purpose": "Find the dot (RTX 4060, av1_nvenc) constant-quality setting and preset that match wakko QSV ICQ30, the 4K xxx rule, in quality, size and speed.",
- "Findings": "QSV ICQ30 (the source of this test, N1): 6500 kbps, VMAF 91.6 / P10 89.1 / min 75.8, 85 s. NVENC's cq scale is not QSV's: cq 30 = 8.5 Mbps / VMAF 99 on the 24fps clip. p7+uhq+fullres matches QSV ICQ30 at cq 46-48 with 10-15% smaller files but is ~4.4x slower than QSV. p4+hq at cq 45 matches QSV ICQ30 on mean and P10 across dark, 60fps and Stockings (cq 44 there), files +3-8%, 1.5x faster than QSV, better worst frames on 60fps. Decision: dot = av1_nvenc p4 hq cq 45 (10-bit, AQ, lookahead 16), same 3 Mbps 4K floor. Operator TV check of the N1/N2 and N3/N4 pairs pending.",
- "SourcePath": "X:\\Videos\\Test\\N1 60fps typical - QSV ICQ30 6.5Mbps.mp4",
- "SourceSizeBytes": null,
- "SourceKbps": null,
+ "Findings": "QSV ICQ30 (N1): 6500 kbps, VMAF 91.6 / P10 89.1 / min 75.8, 85 s. NVENC's cq scale is not QSV's: cq 30 = 8.5 Mbps / VMAF 99 on the 24fps clip. p7+uhq+fullres matches QSV ICQ30 at cq 46-48 with 10-15% smaller files but is ~4.4x slower than QSV. p4+hq at cq 45 matches QSV ICQ30 on mean and P10 across dark, 60fps and Stockings (cq 44 there), files +3-8%, 1.5x faster than QSV, better worst frames on 60fps. Decision: dot = av1_nvenc p4 hq cq 45 (10-bit, AQ, lookahead 16), same 3 Mbps 4K floor. Operator TV check of the N1/N2 and N3/N4 pairs pending.",
+ "SourcePath": "X:\\Videos\\Test\\N0 60fps typical - original 22.2Mbps.mp4",
+ "SourceSizeBytes": 337437034,
+ "SourceKbps": 22200,
  "SourceFps": 60,
  "SourceDescription": "Same 2-minute source cut as the ICQ shortlist tests; NVENC encodes and VMAF (vmaf_4k_v0.6.1, exact frame rate) on dot.",
  "KeyMoments": [],
  "Variants": [
+  {
+   "Label": "N1 QSV ICQ30",
+   "Settings": "av1_qsv preset 1, 10-bit (p010), constant quality ICQ 30 (wakko)",
+   "OutPath": "X:\\Videos\\Test\\N1 60fps typical - QSV ICQ30 6.5Mbps.mp4",
+   "SizeBytes": 98796262,
+   "Kbps": 6500,
+   "EncodeSeconds": 85,
+   "VmafMean": 91.6,
+   "VmafP10": 89.1,
+   "VmafP1": 86.3,
+   "VmafMin": 75.8,
+   "Verdict": "the 4K xxx rule (reference)"
+  },
   {
    "Label": "p7 cq40",
    "Settings": "av1_nvenc preset p7, tune uhq, multipass fullres, lookahead 32 level 3, -hwaccel cuda, -rc vbr -cq N -b:v 0, 10-bit (highbitdepth), spatial + temporal AQ",
