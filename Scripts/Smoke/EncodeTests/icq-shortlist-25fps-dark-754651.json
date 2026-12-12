@@ -37,10 +37,10 @@
    "SizeBytes": 54933734,
    "Kbps": 3661,
    "EncodeSeconds": 12,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 93.67,
+   "VmafP10": 90.47,
+   "VmafP1": 89.48,
+   "VmafMin": 88.39,
    "Verdict": null
   },
   {
@@ -76,10 +76,10 @@
    "SizeBytes": 23846030,
    "Kbps": 1589,
    "EncodeSeconds": 12,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 89.06,
+   "VmafP10": 85.96,
+   "VmafP1": 84.94,
+   "VmafMin": 83.93,
    "Verdict": null
   },
   {
@@ -115,10 +115,10 @@
    "SizeBytes": 13673486,
    "Kbps": 911,
    "EncodeSeconds": 12,
-   "VmafMean": null,
-   "VmafP10": null,
-   "VmafP1": null,
-   "VmafMin": null,
+   "VmafMean": 84.46,
+   "VmafP10": 80.94,
+   "VmafP1": 79.34,
+   "VmafMin": 75.61,
    "Verdict": null
   },
   {
@@ -148,5 +148,5 @@
    "Verdict": null
   }
  ],
- "Findings": "Darkest of 36 sampled 4K files. No banding at any ICQ (10-bit holds the dark gradients). The source's fine sensor grain is removed at every level; sofa fabric and hair texture smooth progressively from ICQ34 upward. ICQ30 = 2.1 Mbps - under the ~3 Mbps 4K floor idea."
+ "Findings": "Darkest of 36 sampled 4K files. No banding at any ICQ (10-bit holds the dark gradients). The source's fine sensor grain is removed at every level; sofa fabric and hair texture smooth progressively from ICQ34 upward. ICQ30 = 2.1 Mbps - under the ~3 Mbps 4K floor idea. 4K vs 1080p (2026-12-08): perfect 1080p VMAF 94.6 (P10 91.8, min 90.9), the lowest of the four, so this clip carries the most content above 1080p. Fine-detail energy: 40.4 dB, the most of the four (likely low-light grain/noise). Kept: ICQ30 80%, ICQ34 71%. 1080p AV1: ICQ22 3.7 Mbps VMAF 93.7, ICQ26 1.6 Mbps 89.1, ICQ30 0.9 Mbps 84.5 -- 1080p loses clearly here, unlike the soft 24fps clip. 4K ICQ26 (3.9 Mbps) / ICQ28 (3.0 Mbps, the floor-sized version) added 2026-12-09. Source is the Valeria Mint scene (EternalDesire 24.01.23), the operator's reference for the lighting look."
 }

@@ -122,5 +122,5 @@
    "Verdict": null
   }
  ],
- "Findings": "Real 4K detail (1080p round-trip PSNR 42 dB). ICQ30 = 6.5 Mbps at VMAF 91.6; ICQ34 = 3.4 Mbps at 86.2. ICQ30 sits well above the ~3 Mbps 4K floor idea, so a floor would not touch files like this."
+ "Findings": "Real 4K detail (1080p round-trip PSNR 42 dB). ICQ30 = 6.5 Mbps at VMAF 91.6; ICQ34 = 3.4 Mbps at 86.2. ICQ30 sits well above the ~3 Mbps 4K floor idea, so a floor would not touch files like this. 4K vs 1080p (2026-12-08): perfect 1080p VMAF 96.6 (P10 94.0, min 92.0); fine-detail energy 43.2 dB (~5x 754842), real 4K detail. Kept: ICQ30 74%, ICQ34 65% -- more real detail to start with means more lost at the same ICQ. 1080p AV1 at ICQ22/26/30 = 10.4/4.5/2.6 Mbps."
 }
