@@ -7,7 +7,16 @@
  "SourceKbps": 22200,
  "SourceFps": 60,
  "SourceDescription": "Same 2-minute source cut as the ICQ shortlist tests; NVENC encodes and VMAF (vmaf_4k_v0.6.1, exact frame rate) on dot.",
- "KeyMoments": [],
+ "KeyMoments": [
+  {
+   "Label": "Typical frame",
+   "Seconds": 16.15
+  },
+  {
+   "Label": "Worst frame",
+   "Seconds": 22.817
+  }
+ ],
  "Variants": [
   {
    "Label": "N1 QSV ICQ30",

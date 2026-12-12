@@ -7,7 +7,16 @@
  "SourceKbps": 16300,
  "SourceFps": 25,
  "SourceDescription": "Valeria Mint (EternalDesire 24.01.23): same 2-minute source cut as the ICQ shortlist dark test, 40% into the file. NVENC encodes and VMAF (vmaf_4k_v0.6.1, exact frame rate) on dot.",
- "KeyMoments": [],
+ "KeyMoments": [
+  {
+   "Label": "Typical frame (dark gradients)",
+   "Seconds": 12.88
+  },
+  {
+   "Label": "Worst frame (face, motion)",
+   "Seconds": 116.28
+  }
+ ],
  "Variants": [
   {
    "Label": "N4 QSV ICQ30",

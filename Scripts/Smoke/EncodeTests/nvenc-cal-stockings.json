@@ -7,7 +7,20 @@
  "SourceKbps": null,
  "SourceFps": 60,
  "SourceDescription": "Same 2-minute source cut as the ICQ shortlist tests; NVENC encodes and VMAF (vmaf_4k_v0.6.1, exact frame rate) on dot.",
- "KeyMoments": [],
+ "KeyMoments": [
+  {
+   "Label": "Worst frame (dissolve)",
+   "Seconds": 57.167
+  },
+  {
+   "Label": "Typical frame",
+   "Seconds": 70.117
+  },
+  {
+   "Label": "Close-up dip (lashes)",
+   "Seconds": 84.583
+  }
+ ],
  "Variants": [
   {
    "Label": "p7 cq40",

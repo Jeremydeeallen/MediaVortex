@@ -7,7 +7,20 @@
  "SourceKbps": 6939,
  "SourceFps": null,
  "SourceDescription": "60 s clip at 70% of MediaFile 60905 (POVD.26.01.30.Thea.Summers.Lubricated.Lust.XXX.2160p.MP4-WRB); every version encoded at identical settings so only the grade differs. Target clip: R0 Valeria Mint - target look.mp4 in the same folder.",
- "KeyMoments": [],
+ "KeyMoments": [
+  {
+   "Label": "Early",
+   "Seconds": 10
+  },
+  {
+   "Label": "Middle",
+   "Seconds": 30
+  },
+  {
+   "Label": "Late",
+   "Seconds": 50
+  }
+ ],
  "Variants": [
   {
    "Label": "A1 grade 2",
