@@ -3,6 +3,9 @@ import json
 
 DIALOG_BOOST_LABEL = 'Dialog Boost'
 ORIGINAL_LABEL = 'Original'
+TRACK_LABELS = (ORIGINAL_LABEL, DIALOG_BOOST_LABEL)
+# see audio-normalization.C45 -- the whole per-track contract; codec and bitrate are the global Audio Rules, never a track field
+TRACK_KEYS = ('Label', 'TargetLufs', 'TargetLra', 'IsDefaultTrack')
 
 
 # see audio-normalization.C44
@@ -43,6 +46,27 @@ def OriginalTargetLufs(Policy):
                 raise AudioPolicyTracksError(f"audio policy {_Field(Policy, 'Scope')}/{_Field(Policy, 'ScopeKey')} Original track has no TargetLufs")
             return float(T['TargetLufs'])
     raise AudioPolicyTracksError(f"audio policy {_Field(Policy, 'Scope')}/{_Field(Policy, 'ScopeKey')} has no Original track")
+
+
+# see audio-normalization.C45 -- a POSTed track list must carry only TRACK_KEYS and exactly one Original; unknown keys are refused, not stored
+def ValidateEmitTracks(Raw):
+    if not isinstance(Raw, list) or not Raw:
+        raise AudioPolicyTracksError("EmitTracks must be a non-empty list")
+    Labels = []
+    for T in Raw:
+        if not isinstance(T, dict):
+            raise AudioPolicyTracksError(f"EmitTracks entry is not an object: {T!r}")
+        Unknown = sorted(set(T) - set(TRACK_KEYS))
+        if Unknown:
+            raise AudioPolicyTracksError(f"EmitTracks[{T.get('Label')!r}] has unknown key(s) {Unknown}; allowed: {list(TRACK_KEYS)}")
+        if T.get('Label') not in TRACK_LABELS:
+            raise AudioPolicyTracksError(f"EmitTracks Label must be one of {TRACK_LABELS}; got {T.get('Label')!r}")
+        Labels.append(T['Label'])
+    if Labels.count(ORIGINAL_LABEL) != 1:
+        raise AudioPolicyTracksError(f"EmitTracks needs exactly one {ORIGINAL_LABEL} track; got {Labels.count(ORIGINAL_LABEL)}")
+    if len(Labels) != len(set(Labels)):
+        raise AudioPolicyTracksError(f"EmitTracks repeats a label: {Labels}")
+    return Raw
 
 
 # see audio-normalization.C44

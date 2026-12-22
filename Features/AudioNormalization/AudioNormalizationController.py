@@ -154,11 +154,14 @@ class AudioNormalizationController:
                     Body.get('LanguageDefault', 'eng'),
                     ValidatePreVerticalPolicy(Body.get('PreVerticalReNormalizePolicy', 'lazy')),
                 )
-                from Features.AudioNormalization.AudioPolicyTracks import AudioPolicyTracksError, OriginalTargetLufs
+                from Features.AudioNormalization.AudioPolicyTracks import AudioPolicyTracksError, OriginalTargetLufs, ValidateEmitTracks
                 try:
+                    ValidateEmitTracks(Body.get('EmitTracks'))  # see audio-normalization.C45 -- only contract keys are stored
                     OriginalTargetLufs(Body)
                 except AudioPolicyTracksError as PolicyEx:
                     return jsonify({'Success': False, 'Message': str(PolicyEx), 'Data': {}}), 400
+                if float(Body.get('LoudnessTolerance', 3.0)) <= 0:
+                    return jsonify({'Success': False, 'Message': 'LoudnessTolerance must be above 0 LU', 'Data': {}}), 400
                 DatabaseService().ExecuteNonQuery(UPSERT_POLICY_SQL, Args)
                 _SpawnAudioBackfill()  # see audio-normalization.C44 -- writer-owns-cascade: the policy feeds AudioVertical
                 return jsonify({'Success': True, 'Message': 'Saved; audio compliance recompute started', 'Data': {}})
