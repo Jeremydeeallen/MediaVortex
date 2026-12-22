@@ -19,9 +19,9 @@
 | 2 /settings encoder grid, dynamic tiers, ICQ ladder removed | done | `27ae2f97` |
 | 3 /Work files-by-bitrate + queue selected | done | `fbccc726` |
 | 4 audio tolerance + track contract (BUG-0130) | done, strip script applied live | `babea98f` |
-| 5 release | waiting on operator `! py deploy/release.py` | |
-| 6 production config (xxx tier 6, tolerance 1.0, snapshot) | after 5 | |
-| 7 pilot, verdict, bulk | after 6 | |
+| 5 release | done: server + 9 workers on `1f04989e` (DeployHistory 110); tier validators fix `f0741694` server-deployed (DeployHistory 112) | `f0741694` |
+| 6 production config | done: xxx `DefaultQualityTier=6` (1,979 4K files reassigned; 650 operator-sourced stay Tier 1), library-3 tolerance 1.0, 6,114/6,117 xxx files judged vs tier 6, 2,425 4K in Transcode; TV/Movies snapshot unchanged (20 passed) | |
+| 7 pilot, verdict, bulk | first two files queued by the operator from the files view 2026-12-22 22:43: attempts 104314 (dot, cq45) + 104315 (wakko, ICQ30) encoding | |
 
 Pre-existing test debt seen on the way (not touched): `TestAudioFilterEmitterDecomposition` (12 stale `_BuildDialNormArgs` / `_BuildDispositionArgs` tests), the root venv lacks `flask_compress` so every test importing `WebService.Main` needs `WebService/venv/Scripts/python.exe`, `TestTranscodingSettingsRoundTrip` writes production `ProfileThresholds` (operator-run only).
 
