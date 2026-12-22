@@ -124,7 +124,7 @@ Re-audited 2026-11-27 (`target-policy-architecture`). Schedule and exit checklis
 | Gap | Evidence | Directive |
 |---|---|---|
 | Verticals hold repositories and side effects; `RecomputeForFiles` resolves profile per file; `WorkBucket` expression carries `HasDialogBoostTrack` | `VideoVertical` tier-vs-profile branch; `AudioVertical` admission-gate writes | `target-policy-1b-verticals` |
-| Admission, command composer, claim SQL and disposition read `AssignedProfile` / `Profiles` / `ProfileThresholds` / code dictionaries | claim joins `Profiles` on `AssignedProfile`; `WorkerEncoderResolver` overrides 10 GUI columns | `target-policy-1c-pipeline` |
+| Admission, command composer, claim SQL and disposition read `AssignedProfile` / `Profiles` / `ProfileThresholds` | claim joins `Profiles` on `AssignedProfile`; encoder knobs already come from `EncoderSettings(Encoder, Tier)` via `EncoderSelector` (2026-12-22, policy.C6 first half); `CodecFlags` still in the command path | `target-policy-1c-pipeline` |
 | Ladder has no frame-rate tab; no encoder-settings, tier-acceptance, override or review-before-replace controls | 8,000 kbps = VMAF 90.4 at 59.94 fps, 98.9 at 29.97 fps | `target-policy-1d-gui` |
 | `MediaFiles.AssignedProfile/AssignedProfileSource/KeepSource`, `ContentClassifier`, `SeriesProfiles`, `ContentClassificationRules`, `ProfileThresholds`, `CodecFlags`, dead `Profiles` columns, 39 dead `SystemSettings` keys still exist | knob inventory dead-column list | `target-policy-delete-stored` |
 | Audio tracks defined in six places; `no_dialog_boost` compliance rule; Demucs unconditional | loudness target x3, codec/bitrate x6 | `target-policy-audio` |

@@ -8,6 +8,23 @@
 
 **Tech Stack:** Python 3 / Flask / PostgreSQL 16 / jQuery + Bootstrap templates / pytest contract tests. Fleet release via `py deploy/release.py` (operator runs).
 
+## Progress (2026-12-22)
+
+| Task | State | Commit |
+|---|---|---|
+| 1.1 migration (tier 6/7, seeds, CHECKs 1-9) | done, applied live twice | `b018d562` |
+| 1.2 EncoderSettings row drives knobs, resolver deleted | done | `34991328` |
+| 1.3 VideoSlot ICQ/cq + 10-bit under hwaccel | done, golden TV argv unchanged | `d9ebebfb` |
+| 1.4 BitrateBelowFloor | done | `697afd5f` |
+| 2 /settings encoder grid, dynamic tiers, ICQ ladder removed | done | `27ae2f97` |
+| 3 /Work files-by-bitrate + queue selected | done | `fbccc726` |
+| 4 audio tolerance + track contract (BUG-0130) | done, strip script applied live | `babea98f` |
+| 5 release | waiting on operator `! py deploy/release.py` | |
+| 6 production config (xxx tier 6, tolerance 1.0, snapshot) | after 5 | |
+| 7 pilot, verdict, bulk | after 6 | |
+
+Pre-existing test debt seen on the way (not touched): `TestAudioFilterEmitterDecomposition` (12 stale `_BuildDialNormArgs` / `_BuildDispositionArgs` tests), the root venv lacks `flask_compress` so every test importing `WebService.Main` needs `WebService/venv/Scripts/python.exe`, `TestTranscodingSettingsRoundTrip` writes production `ProfileThresholds` (operator-run only).
+
 **Hand-off rule:** every step ends with (a) its unit tests green, (b) the four safety-net tests run (`TestGoldenTvCommands`, `TestComplianceCountsUnchanged`, `TestTargetResolver`, `TestSchemaSnapshot`), (c) a commit pushed to `origin/main`. Steps 1-4 are code (I9, no release). Step 5 is the release + live smoke gate (operator runs the release). Step 6 is production config via GUI/API. Step 7 is pilot + bulk.
 
 **Decisions made (recorded here, not re-asked):**
