@@ -124,8 +124,12 @@ class TestVideoSlot(unittest.TestCase):
 
     # directive: label-decides-command | # see transcode.ST6
     def test_reencode_qsv_as_resolved_for_a_qsv_worker_emits_the_tier_bitrate(self):
-        from Features.TranscodeJob.Worker.WorkerEncoderResolver import QSV_OVERRIDES
-        Settings = dict(QSV_OVERRIDES, TargetKbps=1000)
+        from Features.Policy.EncoderSettingsRepository import EncoderSettings
+        QsvTier2 = EncoderSettings(Id=10, Encoder='av1_qsv', QualityTier=2, Preset='1', Tune=None, Multipass=None, RateControl='vbr',
+                                   MaxRateMultiplier=2.0, BufSizeMultiplier=2.0, SpatialAq=None, TemporalAq=None, PixelFormat='p010le',
+                                   Gop=None, RcLookahead=None, BFrames=None, BRefMode=None, QsvExtBrc=1, QsvAdaptiveI=None, QsvAdaptiveB=None,
+                                   QsvLookAheadDepth=8, QsvBStrategy=None, QsvTileCols=None, QsvTileRows=None, Crf=None, FilmGrain=None)
+        Settings = dict(QsvTier2.ToProfileOverrides(), TargetKbps=1000)
         Argv = VideoSlot().Emit('Reencode', _MediaFile(), Settings, [], None, None)
         self.assertIn('av1_qsv', Argv)
         self.assertEqual(Argv[Argv.index('-b:v') + 1], '1000k')

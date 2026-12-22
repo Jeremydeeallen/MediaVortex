@@ -844,10 +844,15 @@ class ProcessTranscodeQueueService:
 
             ProfileSettings['SourceVideoBitrateKbps'] = MediaFile.VideoBitrateKbps
 
-            # directive: transcode-flow-canonical | # see transcode-flow-canonical.C25
+            # see policy.C6, policy.S3 -- encoder from the worker's capability flags, knobs from the EncoderSettings row for the profile's tier
             if (ProfileSettings.get('Codec') or '').lower() == 'av1':
-                from Features.TranscodeJob.Worker.WorkerEncoderResolver import WorkerEncoderResolver
-                WorkerEncoderResolver(DatabaseService()).ApplyOverrides(self.WorkerName, ProfileSettings)
+                from Features.Policy.EncoderSelector import EncoderSelector
+                from Features.Policy.EncoderSettingsRepository import EncoderSettingsRepository
+                Encoder = EncoderSelector(DatabaseService()).ForWorker(self.WorkerName)
+                EncoderRow = EncoderSettingsRepository(DatabaseService()).Get(Encoder, Knobs.QualityTier)
+                if EncoderRow is None:
+                    raise LookupError(f"EncoderSettings has no row for Encoder={Encoder!r} QualityTier={Knobs.QualityTier}")
+                ProfileSettings.update(EncoderRow.ToProfileOverrides())
 
             CodecFlags = self.CodecFlagsRepository.GetCodecFlagsByCodecName(ProfileSettings.get('Codec'))
             if not CodecFlags:

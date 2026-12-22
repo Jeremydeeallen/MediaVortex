@@ -67,7 +67,7 @@ class TierLadderRepository:
     # directive: profile-row-lookup | # see profile-tier-ladder.S5 -- the source row: the one lookup every consumer shares
     def GetProfileRow(self, ProfileName: str, ContentClass: str, Resolution: str) -> Optional[ProfileRow]:
         Rows = self.Db.ExecuteQuery(
-            "SELECT pt.*, p.ProfileName, p.Codec, p.Preset, p.FilmGrain, p.YadifMode, p.YadifParity, p.YadifDeint, "
+            "SELECT pt.*, p.ProfileName, p.QualityTier, p.Codec, p.Preset, p.FilmGrain, p.YadifMode, p.YadifParity, p.YadifDeint, "
             "       p.UseNvidiaHardware, p.UseIntelHardware, p.Tune, p.Multipass, p.PixelFormat, "
             "       p.AudioCodec AS ProfileAudioCodec, p.AudioBitrateKbps AS ProfileAudioBitrateKbps, "
             "       p.AudioChannels, p.AudioFilter, p.Container, p.FastStart, p.AqStrength, p.RateControlMode, "

@@ -76,7 +76,7 @@ def SeedFrameRateClasses(Db):
 
 # directive: target-policy-1a-tables | # see policy.C6
 def SeedEncoderSettings(Db):
-    # from: Features/TranscodeJob/Worker/WorkerEncoderResolver.py
+    # from: the 2026-11 NVENC code dictionary (now rows; EncoderSettingsRepository is the reader)
     Db.ExecuteNonQuery(
         "INSERT INTO EncoderSettings (Encoder, QualityTier, Preset, Tune, Multipass, RateControl, MaxRateMultiplier, BufSizeMultiplier,"
         " SpatialAq, TemporalAq, PixelFormat, Gop, RcLookahead, BFrames, BRefMode) "
@@ -86,7 +86,7 @@ def SeedEncoderSettings(Db):
         f"WHERE {TierProfiles} GROUP BY p.QualityTier "
         "ON CONFLICT (Encoder, QualityTier) DO NOTHING"
     )
-    # from: Features/TranscodeJob/Worker/WorkerEncoderResolver.py
+    # from: the 2026-11 QSV code dictionary (now rows; EncoderSettingsRepository is the reader)
     Db.ExecuteNonQuery(
         "INSERT INTO EncoderSettings (Encoder, QualityTier, Preset, RateControl, MaxRateMultiplier, BufSizeMultiplier, PixelFormat,"
         " Gop, RcLookahead, BFrames, BRefMode, QsvExtBrc, QsvAdaptiveI, QsvAdaptiveB, QsvLookAheadDepth, QsvBStrategy, QsvTileCols, QsvTileRows) "

@@ -62,6 +62,8 @@ class EncoderKnobs:  # see transcode.ST6
     # directive: transcode-flow-canonical -- tier ladder rate columns.
     TargetKbps: Optional[int] = None
     IcqQ: Optional[int] = None
+    # see policy.C6 -- the profile's tier picks the EncoderSettings row
+    QualityTier: Optional[int] = None
 
     # directive: nvenc-rate-anchored-remediation
     def ToDict(self) -> Dict[str, Any]:
@@ -136,6 +138,7 @@ class EncoderKnobRepository(BaseRepository):
                 QsvTileRows=Row.get('QsvTileRows'),
                 TargetKbps=Row.get('TargetKbps'),
                 IcqQ=Row.get('IcqQ'),
+                QualityTier=Row.get('QualityTier'),
             )
         except Exception as e:
             LoggingService.LogException(

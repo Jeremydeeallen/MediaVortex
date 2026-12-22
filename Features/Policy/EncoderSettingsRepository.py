@@ -34,6 +34,36 @@ class EncoderSettings:
     Crf: Optional[int]
     FilmGrain: Optional[int]
 
+    # see policy.C6, policy.S3 -- the row IS the knob set; keys are the names VideoSlot reads (Crf is the encoder's own quality index: crf / cq / icq)
+    def ToProfileOverrides(self) -> Dict[str, Any]:
+        Preset = int(self.Preset) if self.Preset is not None and str(self.Preset).isdigit() else self.Preset
+        return {
+            'Codec': self.Encoder,
+            'UseNvidiaHardware': 1 if self.Encoder == 'av1_nvenc' else 0,
+            'UseIntelHardware': 1 if self.Encoder == 'av1_qsv' else 0,
+            'Preset': Preset,
+            'Tune': self.Tune,
+            'Multipass': self.Multipass,
+            'RateControlMode': self.RateControl,
+            'MaxBitrateMultiplier': self.MaxRateMultiplier,
+            'SpatialAq': self.SpatialAq,
+            'TemporalAq': self.TemporalAq,
+            'PixelFormat': self.PixelFormat,
+            'Gop': self.Gop,
+            'RcLookahead': self.RcLookahead,
+            'BFrames': self.BFrames,
+            'BRefMode': self.BRefMode,
+            'QsvExtBrc': self.QsvExtBrc,
+            'QsvAdaptiveI': self.QsvAdaptiveI,
+            'QsvAdaptiveB': self.QsvAdaptiveB,
+            'QsvLookaheadDepth': self.QsvLookAheadDepth,
+            'QsvBStrategy': self.QsvBStrategy,
+            'QsvTileCols': self.QsvTileCols,
+            'QsvTileRows': self.QsvTileRows,
+            'Quality': self.Crf,
+            'FilmGrain': self.FilmGrain,
+        }
+
 
 _FIELDS = [F.name for F in fields(EncoderSettings)]
 _EDITABLE = frozenset(_FIELDS) - {'Id', 'Encoder', 'QualityTier'}
