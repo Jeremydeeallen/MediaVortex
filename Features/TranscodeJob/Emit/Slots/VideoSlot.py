@@ -40,7 +40,10 @@ class VideoSlot:
         Parts.extend(['-c:v', VideoCodec])
         if MaxCpuThreads:
             Parts.extend(['-threads', str(MaxCpuThreads)])
-        self._AppendCodecParameters(Parts, CodecParameters, ProfileSettings, VideoCodec)
+        PixFmt = ProfileSettings.get('PixelFormat')
+        HwTenBit = HwAccelActive and str(PixFmt or '').lower() in ('p010', 'p010le')
+        self._AppendCodecParameters(Parts, CodecParameters, ProfileSettings, VideoCodec, HwTenBit)
+        ScaleFilter = self._QsvTenBitScale(ScaleFilter, VideoCodec, HwTenBit)
         RawInterlaced = getattr(MediaFile, 'IsInterlaced', None) if MediaFile else None
         IsInterlaced = str(RawInterlaced).strip().lower() in ('1', 'true', 'yes', 't') if RawInterlaced is not None else False
         if self.VideoFilterBuilder is not None:
@@ -49,17 +52,25 @@ class VideoSlot:
                 Parts.extend(['-vf', f'"{VideoFilter}"'])
         self._AppendFilmGrain(Parts, CodecParameters, ProfileSettings, VideoCodec)
         # directive: e2e-bug-fixes | # see e2e-bug-fixes.C27 -- when hwaccel_output_format qsv/cuda delivers hardware surfaces, output -pix_fmt would demand CPU frames and rc=218/4294967256 the encode. Encoder derives pixfmt from surface.
-        if not HwAccelActive:
-            PixFmt = ProfileSettings.get('PixelFormat')
-            if PixFmt:
-                Parts.extend(['-pix_fmt', str(PixFmt)])
+        if not HwAccelActive and PixFmt:
+            Parts.extend(['-pix_fmt', str(PixFmt)])
         return Parts
+
+    # see transcode.ST5 -- under qsv hwaccel the only route to p010 surfaces for av1_qsv is the scale_qsv format option (encode-emit.C4)
+    def _QsvTenBitScale(self, ScaleFilter: Optional[str], VideoCodec: str, HwTenBit: bool) -> Optional[str]:
+        if VideoCodec != 'av1_qsv' or not HwTenBit:
+            return ScaleFilter
+        if not ScaleFilter:
+            return 'scale_qsv=format=p010'
+        if ScaleFilter.startswith('scale_qsv=') and 'format=' not in ScaleFilter:
+            return ScaleFilter + ':format=p010'
+        return ScaleFilter
 
     # directive: transcode-flow-canonical | # see transcode.ST5
     def _AppendCodecParameters(self, Parts: List[str], CodecParameters: List[str],
-                               ProfileSettings: Dict[str, Any], VideoCodec: str) -> None:
+                               ProfileSettings: Dict[str, Any], VideoCodec: str, HwTenBit: bool = False) -> None:
         if VideoCodec == 'av1_nvenc':
-            self._EmitNvencArgs(Parts, ProfileSettings)
+            self._EmitNvencArgs(Parts, ProfileSettings, HwTenBit)
         elif VideoCodec == 'av1_qsv':
             self._EmitQsvArgs(Parts, ProfileSettings)
         else:
@@ -73,7 +84,7 @@ class VideoSlot:
         self.SvtAv1Args.AddFilmGrainParameter(Parts, CodecParameters, ProfileSettings)
 
     # directive: transcode-flow-canonical | # see transcode.ST5
-    def _EmitNvencArgs(self, Parts: List[str], ProfileSettings: Dict[str, Any]) -> None:
+    def _EmitNvencArgs(self, Parts: List[str], ProfileSettings: Dict[str, Any], HwTenBit: bool = False) -> None:
         Preset = ProfileSettings.get('Preset')
         if Preset is not None and Preset != '' and Preset != 'None':
             Parts.extend(['-preset', f'p{Preset}'])
@@ -90,8 +101,11 @@ class VideoSlot:
         else:
             Parts.extend(['-b:v', '0'])
             Quality = ProfileSettings.get('Quality')
-            if Quality is not None and Quality != '' and Quality != 'None':
-                Parts.extend(['-cq', str(Quality)])
+            if Quality is None or Quality == '' or Quality == 'None':
+                raise ValueError("av1_nvenc cq row has no Quality (EncoderSettings.Crf).")
+            Parts.extend(['-cq', str(int(Quality))])
+        if HwTenBit:
+            Parts.extend(['-highbitdepth', '1'])
         SpatialAq = ProfileSettings.get('SpatialAq', 1) if ProfileSettings.get('SpatialAq') is not None else 1
         TemporalAq = ProfileSettings.get('TemporalAq', 1) if ProfileSettings.get('TemporalAq') is not None else 1
         Parts.extend(['-spatial-aq', str(int(SpatialAq)), '-temporal-aq', str(int(TemporalAq))])
@@ -139,11 +153,10 @@ class VideoSlot:
         if RateControlMode == 'vbr':
             self._EmitQsvVbrRateArgs(Parts, ProfileSettings)
         elif RateControlMode == 'icq':
-            Parts.extend(['-rc', 'icq'])
-            IcqQ = ProfileSettings.get('IcqQ')
-            if IcqQ is None:
-                raise ValueError("QSV ICQ profile missing ProfileThresholds.IcqQ.")
-            Parts.extend(['-global_quality:v', str(int(IcqQ))])
+            Quality = ProfileSettings.get('Quality')
+            if Quality is None or Quality == '' or Quality == 'None':
+                raise ValueError("av1_qsv icq row has no Quality (EncoderSettings.Crf).")
+            Parts.extend(['-global_quality:v', str(int(Quality))])
         else:
             raise ValueError(f"av1_qsv RateControlMode={RateControlMode!r} not implemented.")
         LowPower = ProfileSettings.get('LowPower')

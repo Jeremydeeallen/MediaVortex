@@ -140,20 +140,66 @@ class TestVideoSlot(unittest.TestCase):
     def test_reencode_qsv_icq_emits_global_quality(self):
         Argv = VideoSlot().Emit(
             'Reencode', _MediaFile(),
-            {'Codec': 'av1_qsv', 'UseNvidiaHardware': 0, 'RateControlMode': 'icq', 'IcqQ': 30},
+            {'Codec': 'av1_qsv', 'UseNvidiaHardware': 0, 'RateControlMode': 'icq', 'Quality': 30},
             [], None, None,
         )
         self.assertIn('av1_qsv', Argv)
-        self.assertIn('-global_quality:v', Argv)
-        self.assertIn('30', Argv)
+        self.assertEqual(Argv[Argv.index('-global_quality:v') + 1], '30')
+        self.assertNotIn('-rc', Argv)
+        self.assertNotIn('-b:v', Argv)
 
-    def test_reencode_qsv_icq_raises_without_icq_q(self):
+    def test_reencode_qsv_icq_raises_without_quality(self):
         with self.assertRaises(ValueError):
             VideoSlot().Emit(
                 'Reencode', _MediaFile(),
                 {'Codec': 'av1_qsv', 'UseNvidiaHardware': 0, 'RateControlMode': 'icq'},
                 [], None, None,
             )
+
+    # see encode-emit.C4 -- D-D: a 10-bit row under qsv hwaccel reaches the encoder through scale_qsv format=p010
+    def test_reencode_qsv_icq_under_hwaccel_emits_p010_scale_and_no_pix_fmt(self):
+        from Features.TranscodeJob.Emit.VideoFilterBuilder import VideoFilterBuilder
+        Settings = {'Codec': 'av1_qsv', 'UseIntelHardware': 1, 'Preset': 1, 'RateControlMode': 'icq', 'Quality': 30, 'PixelFormat': 'p010le'}
+        Argv = VideoSlot(VideoFilterBuilder=VideoFilterBuilder()).Emit('Reencode', _MediaFile(), Settings, [], None, None, HwAccelActive=True)
+        self.assertEqual(Argv[Argv.index('-vf') + 1], '"scale_qsv=format=p010"')
+        self.assertNotIn('-pix_fmt', Argv)
+        self.assertNotIn('-maxrate:v', Argv)
+
+    def test_reencode_qsv_icq_under_hwaccel_appends_p010_to_existing_scale_qsv(self):
+        from Features.TranscodeJob.Emit.VideoFilterBuilder import VideoFilterBuilder
+        Settings = {'Codec': 'av1_qsv', 'UseIntelHardware': 1, 'Preset': 1, 'RateControlMode': 'icq', 'Quality': 30, 'PixelFormat': 'p010le'}
+        Argv = VideoSlot(VideoFilterBuilder=VideoFilterBuilder()).Emit('Reencode', _MediaFile(), Settings, [], 'scale_qsv=w=1280:h=-1', None, HwAccelActive=True)
+        self.assertEqual(Argv[Argv.index('-vf') + 1], '"scale_qsv=w=1280:h=-1:format=p010"')
+
+    # see encode-emit.C4 -- D-D: NVENC cq row under cuda hwaccel: -rc vbr -b:v 0 -cq Q -highbitdepth 1, no multipass, no pix_fmt
+    def test_reencode_nvenc_cq_under_hwaccel_emits_cq_highbitdepth_lookahead(self):
+        Settings = {'Codec': 'av1_nvenc', 'UseNvidiaHardware': 1, 'Preset': 4, 'Tune': 'hq', 'Multipass': None, 'RateControlMode': 'cq',
+                    'Quality': 45, 'SpatialAq': 1, 'TemporalAq': 1, 'RcLookahead': 16, 'PixelFormat': 'p010le'}
+        Argv = VideoSlot().Emit('Reencode', _MediaFile(), Settings, [], None, None, HwAccelActive=True)
+        self.assertEqual(Argv[Argv.index('-preset') + 1], 'p4')
+        self.assertEqual(Argv[Argv.index('-rc') + 1], 'vbr')
+        self.assertEqual(Argv[Argv.index('-b:v') + 1], '0')
+        self.assertEqual(Argv[Argv.index('-cq') + 1], '45')
+        self.assertEqual(Argv[Argv.index('-highbitdepth') + 1], '1')
+        self.assertEqual(Argv[Argv.index('-rc-lookahead') + 1], '16')
+        self.assertNotIn('-multipass', Argv)
+        self.assertNotIn('-pix_fmt', Argv)
+
+    def test_reencode_nvenc_cq_raises_without_quality(self):
+        with self.assertRaises(ValueError):
+            VideoSlot().Emit('Reencode', _MediaFile(), {'Codec': 'av1_nvenc', 'UseNvidiaHardware': 1, 'RateControlMode': 'cq'}, [], None, None)
+
+    def test_reencode_eight_bit_row_under_hwaccel_emits_no_depth_args(self):
+        Settings = {'Codec': 'av1_nvenc', 'UseNvidiaHardware': 1, 'Preset': 7, 'RateControlMode': 'vbr', 'TargetKbps': 5500, 'MaxBitrateMultiplier': 2.0, 'PixelFormat': 'nv12'}
+        Argv = VideoSlot().Emit('Reencode', _MediaFile(), Settings, [], None, None, HwAccelActive=True)
+        self.assertNotIn('-highbitdepth', Argv)
+        self.assertNotIn('-pix_fmt', Argv)
+
+    def test_reencode_ten_bit_row_without_hwaccel_keeps_pix_fmt_only(self):
+        Settings = {'Codec': 'av1_nvenc', 'UseNvidiaHardware': 1, 'Preset': 7, 'RateControlMode': 'vbr', 'TargetKbps': 5500, 'MaxBitrateMultiplier': 2.0, 'PixelFormat': 'p010le'}
+        Argv = VideoSlot().Emit('Reencode', _MediaFile(), Settings, [], None, None, HwAccelActive=False)
+        self.assertEqual(Argv[Argv.index('-pix_fmt') + 1], 'p010le')
+        self.assertNotIn('-highbitdepth', Argv)
 
     def test_unknown_op_raises(self):
         with self.assertRaises(ValueError):
