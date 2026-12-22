@@ -2,9 +2,11 @@ from flask import Blueprint, jsonify, render_template, request
 
 from Core.Logging.LoggingService import LoggingService
 from Features.WorkBucket.Domain.BucketKey import BucketKey
+from Features.WorkBucket.Domain.FileListRequest import FileListRequest
 from Features.WorkBucket.Domain.ListSeriesRequest import ListSeriesRequest
 from Features.WorkBucket.Domain.ProfileName import InvalidProfileError
 from Features.WorkBucket.Domain.SeriesIdentity import SeriesIdentity
+from Features.WorkBucket.Repositories.FilesByBitrateRepository import FilesByBitrateRepository
 from Features.WorkBucket.Repositories.FilesInSeriesRepository import FilesInSeriesRepository
 from Features.WorkBucket.Repositories.SeriesQueryRepository import SeriesQueryRepository
 from Features.WorkBucket.Services.QueueAdmissionAppService import QueueAdmissionAppService
@@ -20,6 +22,7 @@ class WorkBucketController:
         self.Blueprint = Blueprint('work_bucket', __name__)
         self.SeriesRepo = SeriesQueryRepository()
         self.FilesRepo = FilesInSeriesRepository()
+        self.FilesByBitrateRepo = FilesByBitrateRepository()
         self.ProfileService = SeriesProfileService()
         self.QueueService = QueueAdmissionAppService()
         self._RegisterRoutes()
@@ -180,6 +183,74 @@ class WorkBucketController:
                 })
             except Exception as Ex:
                 LoggingService.LogException(f"queue_one failed for {url_key}/{media_file_id}", Ex, "WorkBucketController", "queue_one")
+                return jsonify({'Success': False, 'Message': str(Ex), 'Data': {}}), 500
+
+        @self.Blueprint.route('/api/Work/<url_key>/Files', methods=['GET'])
+        # see work-bucket.W9, work-bucket.C12
+        def list_files(url_key):
+            try:
+                Bucket = BucketKey.FromUrlKey(url_key)
+                if Bucket is None:
+                    return jsonify({'Success': False, 'Message': f"Unknown bucket: {url_key}", 'Data': {}}), 404
+                try:
+                    Req = FileListRequest.FromQueryArgs(request.args)
+                except ValueError as Ex:
+                    return jsonify({'Success': False, 'Message': str(Ex), 'Data': {}}), 400
+                Result = self.FilesByBitrateRepo.List(Bucket, Req.Filter, Req.ResolutionCategory, Req.MinKbps, Req.PagedQuery)
+                return jsonify({
+                    'Success': True, 'Message': 'OK',
+                    'Data': {
+                        'Bucket': Bucket.BucketName,
+                        'Total': Result.TotalCount,
+                        'Page': Result.Page,
+                        'PageSize': Result.PageSize,
+                        'Files': [F.ToJson() for F in Result.Rows],
+                    },
+                })
+            except Exception as Ex:
+                LoggingService.LogException(f"list_files failed for {url_key}", Ex, "WorkBucketController", "list_files")
+                return jsonify({'Success': False, 'Message': str(Ex), 'Data': {}}), 500
+
+        @self.Blueprint.route('/api/Work/<url_key>/QueueFiles', methods=['POST'])
+        # see work-bucket.W10, work-bucket.C13
+        def queue_files(url_key):
+            try:
+                Bucket = BucketKey.FromUrlKey(url_key)
+                if Bucket is None:
+                    return jsonify({'Success': False, 'Message': f"Unknown bucket: {url_key}", 'Data': {}}), 404
+                if not Bucket.AllowsBulkQueue:
+                    return jsonify({'Success': False, 'Message': f"Bucket {url_key} does not support queue-selected", 'Data': {}}), 400
+                Body = request.get_json(force=True, silent=True) or {}
+                RawIds = Body.get('MediaFileIds')
+                if not isinstance(RawIds, list) or not RawIds:
+                    return jsonify({'Success': False, 'Message': 'MediaFileIds (non-empty list of int) required', 'Data': {}}), 400
+                if len(RawIds) > 500:
+                    return jsonify({'Success': False, 'Message': f"At most 500 MediaFileIds per call (got {len(RawIds)})", 'Data': {}}), 400
+                if not all(isinstance(I, int) and not isinstance(I, bool) for I in RawIds):
+                    return jsonify({'Success': False, 'Message': 'MediaFileIds must all be integers', 'Data': {}}), 400
+                QualityTier = Body.get('QualityTier')
+                if QualityTier is not None and QualityTier != '':
+                    try:
+                        QualityTier = int(QualityTier)
+                    except (TypeError, ValueError):
+                        return jsonify({'Success': False, 'Message': f"QualityTier must be int; got {QualityTier!r}", 'Data': {}}), 400
+                else:
+                    QualityTier = None
+                Result = self.QueueService.AdmitMany(Bucket, RawIds, QualityTier=QualityTier)
+                return jsonify({
+                    'Success': True,
+                    'Message': f"Queued {Result.Inserted} (already {Result.AlreadyQueued}, skipped {Result.Skipped}, deferred {Result.AdmissionDeferred}, errored {Result.Errored}) of {Result.Total}",
+                    'Data': {
+                        'Inserted': Result.Inserted,
+                        'AlreadyQueued': Result.AlreadyQueued,
+                        'Skipped': Result.Skipped,
+                        'AdmissionDeferred': Result.AdmissionDeferred,
+                        'Errored': Result.Errored,
+                        'Total': Result.Total,
+                    },
+                })
+            except Exception as Ex:
+                LoggingService.LogException(f"queue_files failed for {url_key}", Ex, "WorkBucketController", "queue_files")
                 return jsonify({'Success': False, 'Message': str(Ex), 'Data': {}}), 500
 
         @self.Blueprint.route('/api/Profiles/Active', methods=['GET'])

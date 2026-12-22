@@ -41,15 +41,22 @@
   <div class="card mb-3">
     <div class="card-body py-2">
       <div class="row g-2 align-items-center">
-        <div class="col-md-3">
+        <div class="col-md-2">
+          <label class="form-label small mb-0">View</label>
+          <div class="btn-group btn-group-sm w-100" role="group">
+            <button type="button" id="view-series" class="btn btn-outline-primary active">Series</button>
+            <button type="button" id="view-files" class="btn btn-outline-primary">Files by bitrate</button>
+          </div>
+        </div>
+        <div class="col-md-2">
           <label class="form-label small mb-0">Drive</label>
           <select id="filter-drive" class="form-select form-select-sm" multiple size="3"></select>
         </div>
-        <div class="col-md-5">
+        <div class="col-md-3">
           <label class="form-label small mb-0">Search</label>
           <input id="filter-search" type="text" class="form-control form-control-sm" placeholder="series name">
         </div>
-        <div class="col-md-2">
+        <div class="col-md-2 series-only">
           <label class="form-label small mb-0">Sort</label>
           <select id="sort-spec" class="form-select form-select-sm">
             <option value="TotalGB.desc" selected>Total size desc</option>
@@ -57,12 +64,51 @@
             <option value="Name.asc">Series name</option>
           </select>
         </div>
+        <div class="col-md-1 files-only d-none">
+          <label class="form-label small mb-0">Resolution</label>
+          <select id="filter-res" class="form-select form-select-sm">
+            <option value="">All</option>
+            <option value="2160p">2160p</option>
+            <option value="1080p">1080p</option>
+            <option value="720p">720p</option>
+            <option value="480p">480p</option>
+          </select>
+        </div>
+        <div class="col-md-1 files-only d-none">
+          <label class="form-label small mb-0">Min Mbps</label>
+          <input id="filter-minmbps" type="number" min="0" step="1" class="form-control form-control-sm" placeholder="any">
+        </div>
         <div class="col-md-2 d-flex align-items-end">
           <button id="btn-apply" class="btn btn-sm btn-primary w-100">Apply</button>
         </div>
       </div>
     </div>
   </div>
+
+  {% if Bucket.AllowsBulkQueue %}
+  <div id="files-actions" class="card mb-3 border-success d-none">
+    <div class="card-body py-2">
+      <div class="row g-2 align-items-center">
+        <div class="col-md-2">
+          <label class="form-label small mb-0">Tier for selected</label>
+          <select id="files-tier" class="form-select form-select-sm"></select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <button id="btn-queue-selected" class="btn btn-sm btn-success w-100" disabled>Queue selected (0)</button>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="files-select-all">
+            <label class="form-check-label small" for="files-select-all">Select all on this page</label>
+          </div>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div id="files-flash" class="small text-muted"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
   <div id="series-container">
     <div class="text-center py-5"><div class="spinner-border" role="status"></div></div>
@@ -80,6 +126,187 @@
   let CurrentPage = 1;
   let PageSize = 25;
   let ProfileOptions = [];
+  const InitialParams = new URLSearchParams(window.location.search);
+  let View = InitialParams.get('view') === 'files' ? 'files' : 'series';
+  let TierOptions = [];
+  let LibraryDefaults = {};
+  const AllowsBulkQueue = {{ Bucket.AllowsBulkQueue | tojson }};
+
+  function FetchTiers() {
+    return fetch('/api/Policy/Tiers').then(R => R.json()).then(P => {
+      TierOptions = (P.Data && P.Data.Tiers) || [];
+      LibraryDefaults = (P.Data && P.Data.LibraryDefaults) || {};
+      PopulateTierSelects();
+    }).catch(() => { TierOptions = []; });
+  }
+
+  function DefaultTierForSelectedDrive() {
+    const Drives = Array.from(document.getElementById('filter-drive').selectedOptions).map(O => O.value);
+    const BulkSel = document.getElementById('bulk-source');
+    const Key = Drives.length === 1 ? Drives[0] : (BulkSel ? BulkSel.value : null);
+    const Default = Key != null ? LibraryDefaults[String(Key)] : null;
+    return Default != null ? Default : 2;
+  }
+
+  function PopulateTierSelects() {
+    if (!TierOptions.length) return;
+    const Default = DefaultTierForSelectedDrive();
+    ['bulk-tier', 'files-tier'].forEach(Id => {
+      const Sel = document.getElementById(Id);
+      if (!Sel) return;
+      const Previous = Sel.value;
+      Sel.innerHTML = '';
+      TierOptions.forEach(T => {
+        const Opt = document.createElement('option');
+        Opt.value = T.QualityTier;
+        Opt.textContent = 'Tier ' + T.QualityTier + ' (' + T.QualityLabel + ')';
+        if (String(T.QualityTier) === String(Previous || Default)) Opt.selected = true;
+        Sel.appendChild(Opt);
+      });
+    });
+  }
+
+  function SetView(NewView) {
+    View = NewView === 'files' ? 'files' : 'series';
+    document.getElementById('view-series').classList.toggle('active', View === 'series');
+    document.getElementById('view-files').classList.toggle('active', View === 'files');
+    document.querySelectorAll('.series-only').forEach(E => E.classList.toggle('d-none', View !== 'series'));
+    document.querySelectorAll('.files-only').forEach(E => E.classList.toggle('d-none', View !== 'files'));
+    const Actions = document.getElementById('files-actions');
+    if (Actions) Actions.classList.toggle('d-none', View !== 'files');
+    PageSize = View === 'files' ? 50 : 25;
+    CurrentPage = 1;
+    LoadCurrent();
+  }
+
+  function LoadCurrent() {
+    const Params = new URLSearchParams(BuildQueryString());
+    Params.set('view', View);
+    Params.delete('page');
+    Params.delete('pageSize');
+    window.history.replaceState(null, '', window.location.pathname + '?' + Params.toString());
+    if (View === 'files') LoadFileList(); else LoadSeries();
+  }
+
+  function ApplyUrlFilters() {
+    const Drives = InitialParams.getAll('drive');
+    if (Drives.length) {
+      Array.from(document.getElementById('filter-drive').options).forEach(O => { O.selected = Drives.includes(O.value); });
+    }
+    const Res = InitialParams.get('res');
+    if (Res) document.getElementById('filter-res').value = Res;
+    const MinKbps = InitialParams.get('minkbps');
+    if (MinKbps) document.getElementById('filter-minmbps').value = String(Math.round(parseInt(MinKbps, 10) / 1000));
+    const Search = InitialParams.get('search');
+    if (Search) document.getElementById('filter-search').value = Search;
+  }
+
+  function LoadFileList() {
+    const C = document.getElementById('series-container');
+    C.innerHTML = '<div class="text-center py-5"><div class="spinner-border" role="status"></div></div>';
+    fetch(ApiBase + '/Files?' + BuildQueryString())
+      .then(R => R.json()).then(P => {
+        if (!P.Success) {
+          C.innerHTML = '<div class="alert alert-danger">' + P.Message + '</div>';
+          return;
+        }
+        RenderFileRows(P.Data.Files || [], P.Data.Total || 0);
+      })
+      .catch(E => { C.innerHTML = '<div class="alert alert-danger">' + E + '</div>'; });
+  }
+
+  function Esc(S) { const D = document.createElement('div'); D.textContent = S == null ? '' : String(S); return D.innerHTML; }
+
+  function RenderFileRows(Files, Total) {
+    const C = document.getElementById('series-container');
+    const SelectAll = document.getElementById('files-select-all');
+    if (SelectAll) SelectAll.checked = false;
+    UpdateSelectedCount();
+    if (!Files.length) {
+      C.innerHTML = '<div class="alert alert-info">No files match these filters in this bucket.</div>';
+      RenderPager(0);
+      return;
+    }
+    let Html = '<div class="small text-muted mb-1">' + Total + ' file(s), highest video bitrate first</div>';
+    Html += '<table class="table table-sm table-hover"><thead><tr>';
+    if (AllowsBulkQueue) Html += '<th></th>';
+    Html += '<th>File</th><th>Series</th><th class="text-end">Mbps</th><th>Res</th><th class="text-end">fps</th><th class="text-end">GB</th><th>Codec</th><th>Tier</th><th>Last attempt</th><th>Queue</th><th></th></tr></thead><tbody>';
+    Files.forEach(F => {
+      const Mbps = F.VideoBitrateKbps != null ? (F.VideoBitrateKbps / 1000).toFixed(1) : '';
+      const Fps = F.FrameRate != null ? Number(F.FrameRate).toFixed(F.FrameRate % 1 ? 2 : 0) : '';
+      const Tier = F.QualityTier != null ? ('<span title="' + Esc(F.AssignedProfile) + '">T' + F.QualityTier + '</span>') : '<span class="text-muted" title="' + Esc(F.AssignedProfile || 'no profile') + '">-</span>';
+      const Last = F.LastDisposition ? (Esc(F.LastDisposition) + (F.LastVmaf != null ? ' ' + Number(F.LastVmaf).toFixed(1) : '')) : '';
+      const Badge = F.InQueue ? '<span class="badge bg-warning text-dark">Pending</span>' : '';
+      Html += '<tr data-id="' + F.Id + '">';
+      if (AllowsBulkQueue) Html += '<td><input type="checkbox" class="form-check-input file-check" value="' + F.Id + '"' + (F.InQueue ? ' disabled' : '') + '></td>';
+      Html += '<td class="text-truncate" style="max-width: 420px;" title="' + Esc(F.FileName) + '">' + Esc(F.FileName) + '</td>';
+      Html += '<td class="text-truncate" style="max-width: 200px;" title="' + Esc(F.SeriesKey) + '">' + Esc(F.SeriesKey) + '</td>';
+      Html += '<td class="text-end fw-bold">' + Mbps + '</td>';
+      Html += '<td>' + Esc(F.ResolutionCategory || F.Resolution || '') + '</td>';
+      Html += '<td class="text-end">' + Fps + '</td>';
+      Html += '<td class="text-end">' + (F.SizeGB || 0).toFixed(2) + '</td>';
+      Html += '<td>' + Esc(F.Codec || '') + '</td>';
+      Html += '<td>' + Tier + '</td>';
+      Html += '<td><small class="text-muted">' + Last + '</small></td>';
+      Html += '<td>' + Badge + '</td>';
+      Html += '<td><button class="btn btn-sm btn-outline-primary queue-one-btn" data-id="' + F.Id + '"' + (F.InQueue ? ' disabled' : '') + '>Queue</button></td>';
+      Html += '</tr>';
+    });
+    Html += '</tbody></table>';
+    C.innerHTML = Html;
+    RenderPager(Total);
+    C.querySelectorAll('.file-check').forEach(Cb => Cb.addEventListener('change', UpdateSelectedCount));
+    C.querySelectorAll('.queue-one-btn').forEach(B => {
+      B.addEventListener('click', () => {
+        B.disabled = true;
+        const TierSel = document.getElementById('files-tier');
+        const Tier = TierSel && TierSel.value ? ('?tier=' + encodeURIComponent(TierSel.value)) : '';
+        fetch(ApiBase + '/Queue/' + B.dataset.id + Tier, {method: 'POST'})
+          .then(R => R.json()).then(P => {
+            FlashToast(P.Message, P.Success ? 'info' : 'danger');
+            if (P.Success) LoadFileList();
+          })
+          .catch(E => FlashToast('Queue failed: ' + E, 'danger'))
+          .finally(() => { B.disabled = false; });
+      });
+    });
+  }
+
+  function SelectedFileIds() {
+    return Array.from(document.querySelectorAll('.file-check:checked')).map(Cb => parseInt(Cb.value, 10));
+  }
+
+  function UpdateSelectedCount() {
+    const Btn = document.getElementById('btn-queue-selected');
+    if (!Btn) return;
+    const N = SelectedFileIds().length;
+    Btn.textContent = 'Queue selected (' + N + ')';
+    Btn.disabled = N === 0;
+  }
+
+  function QueueSelected() {
+    const Ids = SelectedFileIds();
+    const Btn = document.getElementById('btn-queue-selected');
+    const Flash = document.getElementById('files-flash');
+    const TierSel = document.getElementById('files-tier');
+    if (!Ids.length) return;
+    Btn.disabled = true;
+    Flash.className = 'small text-muted';
+    Flash.textContent = 'Queueing ' + Ids.length + ' file(s)...';
+    fetch(ApiBase + '/QueueFiles', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({MediaFileIds: Ids, QualityTier: TierSel && TierSel.value ? parseInt(TierSel.value, 10) : null})
+    })
+      .then(R => R.json())
+      .then(P => {
+        Flash.className = 'small ' + (P.Success ? 'text-success' : 'text-danger');
+        Flash.textContent = P.Success ? P.Message : ('Failed: ' + (P.Message || 'unknown'));
+        if (P.Success) LoadFileList();
+      })
+      .catch(E => { Flash.className = 'small text-danger'; Flash.textContent = 'Error: ' + E; })
+      .finally(UpdateSelectedCount);
+  }
 
   function FetchProfiles() {
     return fetch('/api/Profiles/Active', {timeout: 10000})
@@ -153,11 +380,17 @@
     const Params = new URLSearchParams();
     Params.set('page', CurrentPage);
     Params.set('pageSize', PageSize);
-    Params.set('sort', document.getElementById('sort-spec').value);
+    if (View === 'series') Params.set('sort', document.getElementById('sort-spec').value);
     const Drives = Array.from(document.getElementById('filter-drive').selectedOptions).map(O => O.value);
     Drives.forEach(D => Params.append('drive', D));
     const Search = document.getElementById('filter-search').value.trim();
     if (Search) Params.set('search', Search);
+    if (View === 'files') {
+      const Res = document.getElementById('filter-res').value;
+      if (Res) Params.set('res', Res);
+      const MinMbps = parseFloat(document.getElementById('filter-minmbps').value);
+      if (!isNaN(MinMbps) && MinMbps > 0) Params.set('minkbps', String(Math.round(MinMbps * 1000)));
+    }
     return Params.toString();
   }
 
@@ -215,7 +448,7 @@
       A.addEventListener('click', (E) => {
         E.preventDefault();
         CurrentPage = parseInt(A.dataset.page, 10);
-        LoadSeries();
+        LoadCurrent();
       });
     });
   }
@@ -345,14 +578,28 @@
     setTimeout(() => Wrap.remove(), 5000);
   }
 
-  document.getElementById('btn-apply').addEventListener('click', () => { CurrentPage = 1; LoadSeries(); });
-  document.getElementById('filter-search').addEventListener('keydown', E => { if (E.key === 'Enter') { CurrentPage = 1; LoadSeries(); } });
+  document.getElementById('btn-apply').addEventListener('click', () => { CurrentPage = 1; PopulateTierSelects(); LoadCurrent(); });
+  document.getElementById('filter-search').addEventListener('keydown', E => { if (E.key === 'Enter') { CurrentPage = 1; LoadCurrent(); } });
+  document.getElementById('view-series').addEventListener('click', () => SetView('series'));
+  document.getElementById('view-files').addEventListener('click', () => SetView('files'));
+  document.getElementById('filter-drive').addEventListener('change', PopulateTierSelects);
   const BulkBtn = document.getElementById('btn-bulk-queue');
   if (BulkBtn) BulkBtn.addEventListener('click', BulkQueue);
+  const BulkSrc = document.getElementById('bulk-source');
+  if (BulkSrc) BulkSrc.addEventListener('change', PopulateTierSelects);
+  const QueueSelBtn = document.getElementById('btn-queue-selected');
+  if (QueueSelBtn) QueueSelBtn.addEventListener('click', QueueSelected);
+  const SelectAllCb = document.getElementById('files-select-all');
+  if (SelectAllCb) SelectAllCb.addEventListener('change', () => {
+    document.querySelectorAll('.file-check:not(:disabled)').forEach(Cb => { Cb.checked = SelectAllCb.checked; });
+    UpdateSelectedCount();
+  });
 
   (async function InitWorkBucket() {
     await Promise.all([FetchProfiles(), FetchDrives()]);
-    LoadSeries();
+    ApplyUrlFilters();
+    await FetchTiers();
+    SetView(View);
   })();
 })();
 </script>

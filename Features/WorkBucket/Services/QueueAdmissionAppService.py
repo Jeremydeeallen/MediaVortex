@@ -100,7 +100,35 @@ class QueueAdmissionAppService:
             Errored=Counts['error'],
         )
 
-    # directive: transcode-flow-canonical -- SSOT for AddJobToQueue result -> outcome bucket mapping; reused by AdmitOne + AdmitSeries + AdmitBulk
+    # see work-bucket.W10, work-bucket.C13 -- exactly the ids the operator checked, each at the chosen tier; same tally shape as AdmitSeries
+    def AdmitMany(self, Bucket: BucketKey, MediaFileIds, QualityTier: int = None) -> AdmissionResult:
+        Ids = [int(I) for I in MediaFileIds]
+        Counts = {'queued': 0, 'already_queued': 0, 'skipped': 0, 'admission_deferred': 0, 'error': 0}
+        from Features.TranscodeQueue.QueueManagementBusinessService import QueueManagementBusinessService
+        Svc = QueueManagementBusinessService()
+        for MediaFileId in Ids:
+            R = Svc.AddJobToQueue(
+                MediaFileId=MediaFileId,
+                ProcessingMode=Bucket.ProcessingMode,
+                ForceAdd=True,
+                QualityTier=QualityTier,
+            )
+            Counts[self._ClassifyAddJobResult(R)] += 1
+        LoggingService.LogInfo(
+            f"Admit many: bucket={Bucket.BucketName} tier={QualityTier} total={len(Ids)} queued={Counts['queued']} already={Counts['already_queued']} skipped={Counts['skipped']} deferred={Counts['admission_deferred']} error={Counts['error']}",
+            "QueueAdmissionAppService",
+            "AdmitMany",
+        )
+        return AdmissionResult(
+            Inserted=Counts['queued'],
+            AlreadyQueued=Counts['already_queued'],
+            Total=len(Ids),
+            Skipped=Counts['skipped'],
+            AdmissionDeferred=Counts['admission_deferred'],
+            Errored=Counts['error'],
+        )
+
+    # directive: transcode-flow-canonical -- SSOT for AddJobToQueue result -> outcome bucket mapping; reused by AdmitOne + AdmitSeries + AdmitBulk + AdmitMany
     def _ClassifyAddJobResult(self, R: dict) -> str:
         if R.get('AlreadyQueued'):
             return 'already_queued'

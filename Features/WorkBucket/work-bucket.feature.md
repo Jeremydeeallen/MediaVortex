@@ -20,6 +20,8 @@ Renders `/Work/Transcode`, `/Work/Remux`, `/Work/Audio`, `/Work/Compliant`, and 
 | W6 | Queue every file in a series | Queue-all button | POST `/api/Work/<bucket>/Series/<sid>/Queue` | `QueueAdmissionAppService.AdmitSeries` (`Features/WorkBucket/Services/QueueAdmissionAppService.py`) |
 | W7 | Queue a single file | per-row Queue button | POST `/api/Work/<bucket>/Queue/<id>` | `QueueAdmissionAppService.AdmitOne` (`Features/WorkBucket/Services/QueueAdmissionAppService.py`) |
 | W8 | Bulk-queue every file in a source library at a chosen tier | top-of-page bulk section (Source + Tier + Queue All) | POST `/api/Work/<bucket>/BulkQueue` | `QueueAdmissionAppService.AdmitBulk` (`Features/WorkBucket/Services/QueueAdmissionAppService.py`) |
+| W9 | Browse the bucket's files flat, highest video bitrate first, narrowed by drive, resolution and minimum Mbps | toolbar view toggle "Files by bitrate" + Resolution / Min Mbps filters | GET `/api/Work/<bucket>/Files` | `FilesByBitrateRepository.List` (`Features/WorkBucket/Repositories/FilesByBitrateRepository.py`) |
+| W10 | Queue the checked files at a chosen tier | files view: row checkboxes, "Select all on page", Tier picker, "Queue selected" | POST `/api/Work/<bucket>/QueueFiles` | `QueueAdmissionAppService.AdmitMany` (`Features/WorkBucket/Services/QueueAdmissionAppService.py`) |
 
 ## Success Criteria
 
@@ -45,6 +47,10 @@ C10. Every admission (single-file + bulk) routes through `Features/TranscodeQueu
 
 C11. **Bulk-queue by source library + tier.** `POST /api/Work/<bucket>/BulkQueue` accepts `{StorageRootId: int, QualityTier: int}` and admits every `MediaFiles` row where `WorkBucket = <bucket> AND StorageRootId = <source>` via `AdmitBulk` -> per-file `AddJobToQueue(QualityTier=<tier>)`. Route refuses (HTTP 400) when `Bucket.AllowsBulkQueue` is False (Compliant + Unclassified). Returns the same per-outcome tally shape as `AdmitSeries` (C9). Verifiable: `Tests/Contract/TestWorkBucketBulkQueue.py` 4/4 -- route registered, tally sums to Total, idempotence (2nd call = 0 Inserted / N AlreadyQueued), query filters by (WorkBucket, StorageRootId).
 
+C12. **Files by bitrate.** The files view lists only `MediaFiles.WorkBucket = <bucket>` rows, ordered by `VideoBitrateKbps` descending, narrowed by the drive filter, a resolution category and a minimum kbps; each row shows bitrate, resolution, frame rate, size, codec, the tier its assigned profile belongs to, whether it is queued, and its last attempt's disposition and VMAF. The first row's bitrate is the maximum of the filtered set; pages are 50 rows (cap 200). The tier picker lists the ladder's tiers from `GET /api/Policy/Tiers` and preselects the selected drive's library default. Verifiable: `Tests/Contract/TestFilesByBitrateRepository.py`; live: `GET /api/Work/Transcode/Files?drive=3&res=2160p&pageSize=1` returns the row `SELECT Id FROM MediaFiles WHERE StorageRootId=3 AND WorkBucket='Transcode' AND ResolutionCategory='2160p' ORDER BY VideoBitrateKbps DESC LIMIT 1` names.
+
+C13. **Queue selected.** `POST /api/Work/<bucket>/QueueFiles {MediaFileIds: [int], QualityTier: int|null}` admits exactly the ids sent, each through `AddJobToQueue(ForceAdd=True, QualityTier=<tier>)`, and returns the C9 tally whose sum equals the count sent; a second call reports them as already queued. The route refuses (HTTP 400) an empty list, more than 500 ids, a non-integer id, and buckets where `AllowsBulkQueue` is False. Verifiable: `Tests/Contract/TestWorkBucketQueueFiles.py`.
+
 ## Seams
 
 | ID | Seam | Producer | Wire shape | Consumer expects | Verification |
@@ -57,6 +63,8 @@ C11. **Bulk-queue by source library + tier.** `POST /api/Work/<bucket>/BulkQueue
 | S6 | QueueAdmissionAppService -> QueueManagementBusinessService -> TranscodeQueue | `QueueAdmissionAppService.AdmitSeries` delegates per-file to `QueueManagementBusinessService.AddJobToQueue` | INSERT via `SaveTranscodeQueueItem` with `ON CONFLICT (MediaFileId) WHERE Status='Pending' AND TestVariantSetId IS NULL DO NOTHING RETURNING Id` against partial unique index `idx_transcodequeue_pending_per_mediafile` | Atomic dedup at DB level (concurrent admissions serialized by PG without exceptions); AudioPolicyJson populated at insert time | `Tests/Contract/TestQueueAdmissionAppService.py::test_admit_series_returns_admission_result` |
 | S7 | BackfillProfileAssignments -> SeriesProfiles | `Scripts/SQLScripts/BackfillProfileAssignments.py` | reads sp.AssignedProfile, writes MediaFiles.AssignedProfile | New files in an existing series get the sticky profile | manual smoke: insert a MediaFiles row with the right show folder, run backfill, observe AssignedProfile populated |
 | S8 | Controller -> AdmitBulk -> AddJobToQueue | `WorkBucketController.bulk_queue` | `POST body {StorageRootId: int, QualityTier: int}` -> `AdmitBulk(Bucket, StorageRootId, QualityTier)` selects `MediaFiles.Id WHERE WorkBucket=? AND StorageRootId=?` and loops `AddJobToQueue(ForceAdd=True, QualityTier=<n>)` per file | Returns `AdmissionResult` tally (Inserted/AlreadyQueued/Skipped/AdmissionDeferred/Errored/Total); sum equals Total | `Tests/Contract/TestWorkBucketBulkQueue.py` 4/4 |
+| S9 | Controller -> FilesByBitrateRepository | `WorkBucketController.list_files` | `(BucketKey, FilterSpec, ResolutionCategory: str or None, MinKbps: int or None, PagedQuery)` parsed by `FileListRequest.FromQueryArgs` (`page, pageSize, drive*, search, res, minkbps`) | `PagedQueryResult[BitrateFileRow]` ordered `VideoBitrateKbps DESC NULLS LAST`; `TotalCount` from `COUNT(*) OVER ()` | `Tests/Contract/TestFilesByBitrateRepository.py` |
+| S10 | Controller -> AdmitMany -> AddJobToQueue | `WorkBucketController.queue_files` | `POST body {MediaFileIds: [int], QualityTier: int or null}` -> `AdmitMany(Bucket, MediaFileIds, QualityTier)` loops `AddJobToQueue(MediaFileId, ProcessingMode=Bucket.ProcessingMode, ForceAdd=True, QualityTier=<n>)` | `AdmissionResult` tally; sum equals `len(MediaFileIds)` | `Tests/Contract/TestWorkBucketQueueFiles.py` |
 
 ## Status
 
@@ -68,6 +76,7 @@ C11. **Bulk-queue by source library + tier.** `POST /api/Work/<bucket>/BulkQueue
 - `Features/WorkBucket/Domain/` -- value objects + aggregates (SeriesIdentity, BucketKey, ProfileName, Series, MediaFileRow, SortSpec, FilterSpec, AdmissionResult)
 - `Features/WorkBucket/Repositories/SeriesQueryRepository.py` -- grouped paged query
 - `Features/WorkBucket/Repositories/FilesInSeriesRepository.py` -- expanded file list
+- `Features/WorkBucket/Repositories/FilesByBitrateRepository.py` -- flat files-by-bitrate page (W9); `Domain/FileListRequest.py` parses its query string, `Domain/BitrateFileRow.py` is its row
 - `Features/WorkBucket/Repositories/SeriesProfileRepository.py` -- SeriesProfiles CRUD
 - `Features/TranscodeQueue/QueueManagementBusinessService.py` -- canonical queue admission entry point (AddJobToQueue)
 - `Features/WorkBucket/Services/SeriesProfileService.py` -- validate + persist + propagate
@@ -105,6 +114,9 @@ C11. **Bulk-queue by source library + tier.** `POST /api/Work/<bucket>/BulkQueue
 | DELETE `/api/Work/<bucket>/Series/<sid>/Profile` | Clear series profile |
 | POST `/api/Work/<bucket>/Series/<sid>/Queue` | Queue all files in series |
 | POST `/api/Work/<bucket>/Queue/<MediaFileId>` | Queue one file |
+| POST `/api/Work/<bucket>/BulkQueue` | Queue every file of a source library at a tier |
+| GET `/api/Work/<bucket>/Files` | Flat paged file list by video bitrate (W9) |
+| POST `/api/Work/<bucket>/QueueFiles` | Queue the listed MediaFileIds at a tier (W10) |
 
 ### What is EXPLICITLY NOT a contract
 
