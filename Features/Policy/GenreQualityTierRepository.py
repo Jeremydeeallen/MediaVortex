@@ -59,8 +59,8 @@ class GenreQualityTierRepository:
 
     # directive: movies-video-rule | # see video-encoding.C4
     def SetTier(self, Genre: str, Tier: Optional[int]) -> int:
-        if Tier is not None and not (1 <= int(Tier) <= 5):
-            raise ValueError(f"QualityTier must be 1-5 or None, got {Tier!r}")
+        from Features.Policy.TierLadderRepository import TierLadderRepository
+        TierLadderRepository(self.Db).AssertLadderTier(Tier)
         return int(self.Db.ExecuteNonQuery(
             "UPDATE GenreQualityTiers SET QualityTier = %s, LastUpdated = NOW() WHERE Genre = %s",
             (int(Tier) if Tier is not None else None, Genre),

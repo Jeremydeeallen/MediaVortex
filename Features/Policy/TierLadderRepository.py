@@ -166,6 +166,14 @@ class TierLadderRepository:
         )
         return {int(R['qualitytier']): R['qualitylabel'] for R in Rows if R.get('qualitytier') is not None}
 
+    # see policy.W2 -- one check for "is this a ladder tier"; the ladder is Profiles, never a literal range
+    def AssertLadderTier(self, Tier) -> None:
+        if Tier is None:
+            return
+        Tiers = self.GetTierLabelMap()
+        if int(Tier) not in Tiers:
+            raise ValueError(f"QualityTier must be one of the ladder tiers {sorted(Tiers)}, got {Tier!r}")
+
     # see policy.W2 -- the ladder's tiers as the pickers list them (tier, label, profile)
     def ListTierProfiles(self) -> List[dict]:
         Rows = self.Db.ExecuteQuery(

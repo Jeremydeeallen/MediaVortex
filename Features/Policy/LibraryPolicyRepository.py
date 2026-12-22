@@ -60,8 +60,8 @@ class LibraryPolicyRepository:
 
     # directive: tv-video-rule-tier1
     def SetDefaultQualityTier(self, StorageRootId: int, Tier: Optional[int]) -> int:
-        if Tier is not None and not (1 <= int(Tier) <= 5):
-            raise ValueError(f"DefaultQualityTier must be 1-5 or None, got {Tier!r}")
+        from Features.Policy.TierLadderRepository import TierLadderRepository
+        TierLadderRepository(self.Db).AssertLadderTier(Tier)
         return int(self.Db.ExecuteNonQuery(
             "UPDATE StorageRoots SET DefaultQualityTier = %s WHERE Id = %s",
             (int(Tier) if Tier is not None else None, int(StorageRootId)),

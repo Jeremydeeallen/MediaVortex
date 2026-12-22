@@ -37,8 +37,8 @@ def _Validate(Scope: str, Key: str, QualityTier: Optional[int] = 1) -> None:
         raise ValueError(f"Scope must be one of {_SCOPES}, got {Scope!r}")
     if not Key:
         raise ValueError("Key is required (series folder or MediaFileId text)")
-    if QualityTier is not None and not (1 <= int(QualityTier) <= 5):
-        raise ValueError(f"QualityTier must be 1-5, got {QualityTier!r}")
+    if QualityTier is not None and int(QualityTier) < 1:
+        raise ValueError(f"QualityTier must be a ladder tier, got {QualityTier!r}")
 
 
 # directive: target-policy-1a-tables | # see policy.W2
@@ -51,6 +51,8 @@ class TargetOverrideRepository:
     # directive: target-policy-1a-tables | # see policy.W2, policy.S6
     def Upsert(self, StorageRootId: int, Scope: str, Key: str, QualityTier: int, SetBy: str) -> TargetOverride:
         _Validate(Scope, Key, QualityTier)
+        from Features.Policy.TierLadderRepository import TierLadderRepository
+        TierLadderRepository(self.Db).AssertLadderTier(QualityTier)
         if not SetBy:
             raise ValueError("SetBy is required")
         self.Db.ExecuteNonQuery(
