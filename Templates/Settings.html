@@ -562,8 +562,10 @@
                     </div>
                     <div id="BitrateLadderContainer" class="mb-3"><em class="text-muted small">Loading&hellip;</em></div>
 
-                    <h6 class="mb-2">ICQ ladder (per-tier IcqQ)</h6>
-                    <div id="IcqLadderContainer" class="mb-3"><em class="text-muted small">Loading&hellip;</em></div>
+                    <h6 class="mb-2">Encoder settings (per encoder &times; tier)</h6>
+                    <p class="text-muted small mb-2">The row a worker's encoder runs with at each tier. <code>vbr</code> reads the bitrate ladder above; <code>icq</code> (Intel) and <code>cq</code> (NVIDIA) read Quality on the encoder's own scale (QSV 30 &asymp; NVENC 45); <code>crf</code> is SVT-AV1. A 10-bit pixel format is honoured under hardware decode too. Blank = not emitted.</p>
+                    <div id="EncoderSettingsContainer" class="mb-2"><em class="text-muted small">Loading&hellip;</em></div>
+                    <div class="mb-3"><button type="button" class="btn btn-sm btn-primary" onclick="SaveEncoderSettings()">Save encoder settings</button> <span id="EncoderSettingsStatus" class="text-muted small"></span></div>
 
                     <h6 class="mb-2">VMAF ceiling (per ladder cell)</h6>
                     <p class="text-muted small mb-2">An encode that scores above its cell's ceiling is rejected and the original is kept. The cell is the tier the encode ran at &times; the file's content class, frame-rate class and source resolution. Blank = no ceiling.</p>
@@ -2354,7 +2356,7 @@ function SavePostTranscodeGateConfig() {
     }).fail(function(X) { alert('Save failed: ' + X.responseText); });
 }
 
-var _TranscodingSettings = { BitrateLadder: [], IcqLadder: [], TierLabels: {}, VideoCompliance: [] };
+var _TranscodingSettings = { BitrateLadder: [], TierLabels: {}, VideoCompliance: [] };
 
 function LoadTranscodingSettings() {
     var Filter = ($('#ConfidenceStatsFilter').val() || '').trim();
@@ -2365,7 +2367,6 @@ function LoadTranscodingSettings() {
             return;
         }
         _TranscodingSettings.BitrateLadder = R.BitrateLadder || [];
-        _TranscodingSettings.IcqLadder = R.IcqLadder || [];
         _TranscodingSettings.TierLabels = R.TierLabels || {};
         _TranscodingSettings.VideoCompliance = R.VideoCompliance || [];
         $('#MinConfidenceSampleCount').val((R.Confidence && R.Confidence.MinConfidenceSampleCount) || 10);
@@ -2374,10 +2375,11 @@ function LoadTranscodingSettings() {
         RenderTranscodingLadders();
         RenderVideoCompliance();
         RenderConfidenceStats(R.ConfidenceStats || []);
+        LoadLibraryTiers();
+        LoadGenreTiers();
+        LoadVmafCeiling();
+        LoadEncoderSettings();
     }).fail(function(X) { alert('Load failed: ' + X.responseText); });
-    LoadLibraryTiers();
-    LoadGenreTiers();
-    LoadVmafCeiling();
 }
 
 function LoadVmafCeiling() {
@@ -2397,17 +2399,17 @@ function LoadVmafCeiling() {
                 || ((ResOrder[X.SourceResolution] || 0) - (ResOrder[Y.SourceResolution] || 0));
         });
         var H = '<table class="table table-sm table-bordered mb-0"><thead><tr><th>Content class</th><th>Frame rate</th><th>Source</th>';
-        for (var T = 1; T <= 5; T++) { H += '<th>' + _TierHeader(T) + '</th>'; }
+        _TierList().forEach(function(T) { H += '<th>' + _TierHeader(T) + '</th>'; });
         H += '</tr></thead><tbody>';
         Keys.forEach(function(K) {
             var Row = Rows[K];
             H += '<tr data-contentclass="' + Row.ContentClass + '" data-framerateclass="' + Row.FrameRateClass + '" data-sourceresolution="' + Row.SourceResolution + '">';
             H += '<td>' + Row.ContentClass + '</td><td>' + Row.FrameRateClass + '</td><td class="fw-bold">' + Row.SourceResolution + '</td>';
-            for (var T = 1; T <= 5; T++) {
-                if (!(T in Row.Tiers)) { H += '<td></td>'; continue; }
+            _TierList().forEach(function(T) {
+                if (!(T in Row.Tiers)) { H += '<td></td>'; return; }
                 var V = Row.Tiers[T];
                 H += '<td><input type="number" step="0.1" min="0.1" max="100" class="form-control form-control-sm vmaf-ceiling-cell" data-tier="' + T + '" value="' + (V != null ? V : '') + '" placeholder="none" style="max-width: 90px;"></td>';
-            }
+            });
             H += '</tr>';
         });
         H += '</tbody></table>';
@@ -2455,10 +2457,10 @@ function LoadGenreTiers() {
             H += '<tr data-genre="' + $('<span>').text(G.Genre).html() + '"><td class="fw-bold">' + $('<span>').text(G.Genre).html() + '</td><td>' + G.FileCount + '</td>';
             H += '<td><select class="form-select form-select-sm genre-tier" style="max-width: 200px;">';
             H += '<option value=""' + (G.QualityTier == null ? ' selected' : '') + '>Library default</option>';
-            for (var T = 1; T <= 5; T++) {
+            _TierList().forEach(function(T) {
                 var Label = (_TranscodingSettings.TierLabels || {})[T];
                 H += '<option value="' + T + '"' + (G.QualityTier === T ? ' selected' : '') + '>Tier ' + T + (Label ? ' (' + Label + ')' : '') + '</option>';
-            }
+            });
             H += '</select></td>';
             H += '<td><select class="form-select form-select-sm genre-class" style="max-width: 160px;">';
             H += '<option value=""' + (G.ContentClass == null ? ' selected' : '') + '>Library default</option>';
@@ -2500,10 +2502,10 @@ function LoadLibraryTiers() {
             H += '<tr data-storage-root-id="' + L.StorageRootId + '"><td class="fw-bold">' + $('<span>').text(L.Name).html() + '</td>';
             H += '<td><select class="form-select form-select-sm library-tier" style="max-width: 200px;">';
             H += '<option value=""' + (L.DefaultQualityTier == null ? ' selected' : '') + '>None (judge by file profile)</option>';
-            for (var T = 1; T <= 5; T++) {
+            _TierList().forEach(function(T) {
                 var Label = (_TranscodingSettings.TierLabels || {})[T];
                 H += '<option value="' + T + '"' + (L.DefaultQualityTier === T ? ' selected' : '') + '>Tier ' + T + (Label ? ' (' + Label + ')' : '') + '</option>';
-            }
+            });
             H += '</select></td>';
             H += '<td><select class="form-select form-select-sm library-class" style="max-width: 160px;">';
             H += '<option value=""' + (L.DefaultContentClass == null ? ' selected' : '') + '>None (genre only)</option>';
@@ -2559,15 +2561,82 @@ function RenderVideoCompliance() {
     Container.append(H);
 }
 
+function _TierList() {
+    var Keys = Object.keys(_TranscodingSettings.TierLabels || {}).map(Number).filter(function(T) { return !isNaN(T); }).sort(function(A, B) { return A - B; });
+    return Keys.length ? Keys : [1, 2, 3, 4, 5];
+}
+
 function _TierHeader(T) {
     var Label = (_TranscodingSettings.TierLabels || {})[T];
     return Label ? ('Tier ' + T + '<br><small class="text-muted">' + Label + '</small>') : ('Tier ' + T);
 }
 
+var _ENCODER_COLUMNS = [
+    { Key: 'Preset', Kind: 'text', Width: 70 }, { Key: 'Tune', Kind: 'text', Width: 70 }, { Key: 'Multipass', Kind: 'text', Width: 90 },
+    { Key: 'RateControl', Kind: 'select', Width: 80 }, { Key: 'Quality', Kind: 'int', Width: 70 }, { Key: 'MaxRateMultiplier', Kind: 'float', Width: 80 },
+    { Key: 'SpatialAq', Kind: 'int', Width: 60 }, { Key: 'TemporalAq', Kind: 'int', Width: 60 }, { Key: 'PixelFormat', Kind: 'text', Width: 80 },
+    { Key: 'RcLookahead', Kind: 'int', Width: 70 }, { Key: 'Gop', Kind: 'int', Width: 60 }, { Key: 'BFrames', Kind: 'int', Width: 60 },
+    { Key: 'QsvExtBrc', Kind: 'int', Width: 60 }, { Key: 'QsvLookAheadDepth', Kind: 'int', Width: 70 }, { Key: 'FilmGrain', Kind: 'int', Width: 60 }
+];
+var _EncoderRateControls = ['vbr', 'icq', 'cq', 'crf'];
+
+function LoadEncoderSettings() {
+    var Container = $('#EncoderSettingsContainer').html('<em class="text-muted small">Loading&hellip;</em>');
+    $.get('/api/Policy/EncoderSettings').done(function(R) {
+        if (!R.Success) { Container.html('<span class="text-danger small">' + $('<span>').text(R.Message || 'Load failed').html() + '</span>'); return; }
+        _EncoderRateControls = R.Data.RateControls || _EncoderRateControls;
+        RenderEncoderSettings(R.Data.Rows || []);
+    }).fail(function() { Container.html('<span class="text-danger small">Could not load encoder settings</span>'); });
+}
+
+function RenderEncoderSettings(Rows) {
+    var Container = $('#EncoderSettingsContainer').empty();
+    if (!Rows.length) { Container.append('<em class="text-muted small">No EncoderSettings rows. Apply AddTargetPolicyTables_2026_11_27.py.</em>'); return; }
+    var ByEncoder = {};
+    Rows.forEach(function(Row) { (ByEncoder[Row.Encoder] = ByEncoder[Row.Encoder] || []).push(Row); });
+    Object.keys(ByEncoder).sort().forEach(function(Encoder) {
+        var H = '<div class="fw-bold small mb-1">' + $('<span>').text(Encoder).html() + '</div>';
+        H += '<div class="table-responsive"><table class="table table-sm table-bordered mb-3"><thead><tr><th>Tier</th>';
+        _ENCODER_COLUMNS.forEach(function(C) { H += '<th class="small">' + C.Key + '</th>'; });
+        H += '</tr></thead><tbody>';
+        ByEncoder[Encoder].sort(function(A, B) { return A.QualityTier - B.QualityTier; }).forEach(function(Row) {
+            H += '<tr data-encoder="' + $('<span>').text(Row.Encoder).html() + '" data-tier="' + Row.QualityTier + '">';
+            H += '<td>' + _TierHeader(Row.QualityTier) + '</td>';
+            _ENCODER_COLUMNS.forEach(function(C) {
+                var V = Row[C.Key];
+                if (C.Kind === 'select') {
+                    H += '<td><select class="form-select form-select-sm encoder-cell" data-key="' + C.Key + '" style="max-width: ' + C.Width + 'px;">';
+                    _EncoderRateControls.forEach(function(Rc) { H += '<option value="' + Rc + '"' + (V === Rc ? ' selected' : '') + '>' + Rc + '</option>'; });
+                    H += '</select></td>';
+                } else {
+                    var Step = C.Kind === 'float' ? '0.1' : (C.Kind === 'int' ? '1' : null);
+                    H += '<td><input type="' + (Step ? 'number' : 'text') + '"' + (Step ? ' step="' + Step + '"' : '') + ' class="form-control form-control-sm encoder-cell" data-key="' + C.Key + '" value="' + (V != null ? $('<span>').text(String(V)).html() : '') + '" style="max-width: ' + C.Width + 'px;"></td>';
+                }
+            });
+            H += '</tr>';
+        });
+        H += '</tbody></table></div>';
+        Container.append(H);
+    });
+}
+
+function SaveEncoderSettings() {
+    var Rows = [];
+    $('#EncoderSettingsContainer tr[data-encoder]').each(function() {
+        var Tr = $(this);
+        var Row = { Encoder: Tr.data('encoder'), QualityTier: parseInt(Tr.data('tier'), 10) };
+        Tr.find('.encoder-cell').each(function() { Row[$(this).data('key')] = ($(this).val() || '').trim(); });
+        Rows.push(Row);
+    });
+    var Status = $('#EncoderSettingsStatus').text('Saving...');
+    $.ajax({ url: '/api/Policy/EncoderSettings', method: 'PUT', contentType: 'application/json', data: JSON.stringify({ Rows: Rows }) })
+        .done(function(R) { Status.text(R.Success ? R.Message : ('Save failed: ' + (R.Message || 'unknown'))); if (R.Success) LoadEncoderSettings(); })
+        .fail(function(X) { Status.text('Save failed: ' + ((X.responseJSON && X.responseJSON.Message) || 'request failed')); });
+}
+
 function RenderTranscodingLadders() {
     var CC = $('#TranscodingContentClass').val() || 'live_action';
     var BR = (_TranscodingSettings.BitrateLadder || []).filter(function(R) { return R.ContentClass === CC; });
-    var Icq = (_TranscodingSettings.IcqLadder || []).filter(function(R) { return R.ContentClass === CC; });
 
     var BC = $('#BitrateLadderContainer').empty();
     if (BR.length === 0) {
@@ -2575,38 +2644,19 @@ function RenderTranscodingLadders() {
     } else {
         var Rows = BR.slice().sort(function(A, B) { return (A.Resolution || '').localeCompare(B.Resolution || ''); });
         var H = '<table class="table table-sm table-bordered mb-3"><thead><tr><th>Resolution</th>';
-        for (var T = 1; T <= 5; T++) { H += '<th>' + _TierHeader(T) + '</th>'; }
+        _TierList().forEach(function(T) { H += '<th>' + _TierHeader(T) + '</th>'; });
         H += '</tr></thead><tbody>';
         Rows.forEach(function(Row) {
             H += '<tr data-family="' + (Row.Family || 'ANY') + '" data-contentclass="' + CC + '" data-resolution="' + Row.Resolution + '">';
             H += '<td class="fw-bold">' + Row.Resolution + '</td>';
-            for (var T = 1; T <= 5; T++) {
+            _TierList().forEach(function(T) {
                 var V = Row['Tier' + T];
                 H += '<td><input type="number" class="form-control form-control-sm bitrate-cell" data-tier="' + T + '" min="1" value="' + (V != null ? V : '') + '" style="max-width: 110px;"></td>';
-            }
+            });
             H += '</tr>';
         });
         H += '</tbody></table>';
         BC.append(H);
-    }
-
-    var IC = $('#IcqLadderContainer').empty();
-    if (Icq.length === 0) {
-        IC.append('<em class="text-muted small">No ICQ ladder rows for ' + CC + '.</em>');
-    } else {
-        var Row = Icq[0] || {};
-        var H = '<table class="table table-sm table-bordered mb-3"><thead><tr><th>ICQ</th>';
-        for (var T = 1; T <= 5; T++) { H += '<th>' + _TierHeader(T) + '</th>'; }
-        H += '</tr></thead><tbody>';
-        H += '<tr data-family="' + (Row.Family || 'ANY') + '" data-contentclass="' + CC + '">';
-        H += '<td class="fw-bold">q</td>';
-        for (var T = 1; T <= 5; T++) {
-            var V = Row['Tier' + T];
-            H += '<td><input type="number" class="form-control form-control-sm icq-cell" data-tier="' + T + '" min="1" max="51" value="' + (V != null ? V : '') + '" style="max-width: 110px;"></td>';
-        }
-        H += '</tr>';
-        H += '</tbody></table>';
-        IC.append(H);
     }
 }
 
@@ -2653,17 +2703,6 @@ function SaveTranscodingSettings() {
         });
         BitrateRows.push(Row);
     });
-    var IcqRows = [];
-    $('#IcqLadderContainer tr[data-family]').each(function() {
-        var Tr = $(this);
-        var Row = { Family: Tr.data('family'), ContentClass: Tr.data('contentclass') };
-        Tr.find('.icq-cell').each(function() {
-            var T = $(this).data('tier');
-            var V = $(this).val();
-            if (V !== '' && V != null) Row['Tier' + T] = parseInt(V, 10);
-        });
-        IcqRows.push(Row);
-    });
     var VideoComplianceRows = [];
     $('#VideoComplianceContainer tr[data-resolution]').each(function() {
         var Tr = $(this);
@@ -2675,7 +2714,6 @@ function SaveTranscodingSettings() {
     });
     var Body = {
         BitrateLadder: BitrateRows,
-        IcqLadder: IcqRows,
         VideoCompliance: VideoComplianceRows,
         Confidence: {
             MinConfidenceSampleCount: parseInt($('#MinConfidenceSampleCount').val() || '10', 10),
@@ -2691,7 +2729,7 @@ function SaveTranscodingSettings() {
     }).done(function(R) {
         if (R.Success) {
             var Stamp = new Date().toISOString().substring(0, 19).replace('T', ' ');
-            $('#TranscodingLastSaved').text('Saved ' + Stamp + ' (bitrate cells: ' + (R.Updated ? R.Updated.BitrateCells : '?') + ', icq cells: ' + (R.Updated ? R.Updated.IcqCells : '?') + ', compliance multipliers: ' + (R.Updated ? R.Updated.VideoComplianceMultipliers : '?') + ')');
+            $('#TranscodingLastSaved').text('Saved ' + Stamp + ' (bitrate cells: ' + (R.Updated ? R.Updated.BitrateCells : '?') + ', compliance multipliers: ' + (R.Updated ? R.Updated.VideoComplianceMultipliers : '?') + ')');
             LoadTranscodingSettings();
         } else {
             alert('Save failed: ' + (R.Error || 'unknown'));

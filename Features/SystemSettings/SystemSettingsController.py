@@ -51,6 +51,12 @@ def _ShapeEquals(A: str, B: str) -> bool:
     return NormA == NormB
 
 
+# see systemsettings.C10 -- the ladder's tiers come from Profiles (tier 6/7 are the ICQ tiers), never a literal 1-5
+def _LadderTiers():
+    from Features.Policy.TierLadderRepository import TierLadderRepository
+    return sorted(TierLadderRepository().GetTierLabelMap().keys())
+
+
 # directive: transcode-flow-canonical | # see systemsettings.C10
 def _CellsToGrid(Cells, ValueKey: str, PerResolution: bool):
     """Fold flat cell rows into (Family, ContentClass[, Resolution]) rows with Tier1..Tier5 columns."""
@@ -427,11 +433,9 @@ class SystemSettingsController:
 
                 LadderRepo = TierLadderRepository()
                 BitrateCells = LadderRepo.GetBitrateLadder()
-                IcqCells = LadderRepo.GetIcqLadder()
                 TierLabels = LadderRepo.GetTierLabelMap()
 
                 BitrateLadder = _CellsToGrid(BitrateCells, ValueKey='TargetKbps', PerResolution=True)
-                IcqLadder = _CellsToGrid(IcqCells, ValueKey='IcqQ', PerResolution=False)
 
                 GateCfg = PostTranscodeGateConfigRepository().Get()
 
@@ -448,7 +452,6 @@ class SystemSettingsController:
                 return jsonify({
                     'Success': True,
                     'BitrateLadder': BitrateLadder,
-                    'IcqLadder': IcqLadder,
                     'TierLabels': TierLabels,
                     'VideoCompliance': VideoCompliance,
                     'Confidence': {
@@ -473,7 +476,8 @@ class SystemSettingsController:
                 from Features.VideoEncoding.VideoComplianceThresholdsRepository import VideoComplianceThresholdsRepository, ComplianceThreshold
 
                 LadderRepo = TierLadderRepository()
-                Updated = {'BitrateCells': 0, 'IcqCells': 0, 'VideoComplianceMultipliers': 0}
+                Updated = {'BitrateCells': 0, 'VideoComplianceMultipliers': 0}
+                LadderTiers = sorted(LadderRepo.GetTierLabelMap().keys())
 
                 for Row in (Data.get('BitrateLadder') or []):
                     Family = Row.get('Family')
@@ -481,7 +485,7 @@ class SystemSettingsController:
                     Res = Row.get('Resolution')
                     if not Family or not CC or not Res:
                         continue
-                    for Tier in range(1, 6):
+                    for Tier in LadderTiers:
                         Key = f'Tier{Tier}'
                         if Key not in Row or Row[Key] is None:
                             continue
@@ -492,21 +496,6 @@ class SystemSettingsController:
                         if Kbps <= 0:
                             continue
                         Updated['BitrateCells'] += LadderRepo.UpdateBitrateCell(Family, CC, Res, Tier, Kbps)
-
-                for Row in (Data.get('IcqLadder') or []):
-                    Family = Row.get('Family')
-                    CC = Row.get('ContentClass')
-                    if not Family or not CC:
-                        continue
-                    for Tier in range(1, 6):
-                        Key = f'Tier{Tier}'
-                        if Key not in Row or Row[Key] is None:
-                            continue
-                        try:
-                            Icq = int(Row[Key])
-                        except (TypeError, ValueError):
-                            continue
-                        Updated['IcqCells'] += LadderRepo.UpdateIcqCell(Family, CC, Tier, Icq)
 
                 VideoCompliance = Data.get('VideoCompliance') or []
                 if VideoCompliance:
@@ -612,8 +601,8 @@ class SystemSettingsController:
                 Tier = Data.get('DefaultQualityTier')
                 ContentClass = Data.get('DefaultContentClass')
                 ReplaceOverrides = Data.get('ReplaceOverrides', False)
-                if Tier is not None and (not isinstance(Tier, int) or not 1 <= Tier <= 5):
-                    return jsonify({'Success': False, 'Message': 'DefaultQualityTier must be 1-5 or null'}), 400
+                if Tier is not None and (not isinstance(Tier, int) or Tier not in _LadderTiers()):
+                    return jsonify({'Success': False, 'Message': f'DefaultQualityTier must be one of the ladder tiers {_LadderTiers()} or null'}), 400
                 if ContentClass is not None and ContentClass not in ('live_action', 'animation'):
                     return jsonify({'Success': False, 'Message': 'DefaultContentClass must be live_action, animation or null'}), 400
                 if not isinstance(ReplaceOverrides, bool):
@@ -657,8 +646,8 @@ class SystemSettingsController:
                     return jsonify({'Success': False, 'Message': 'QualityTier or ContentClass is required'}), 400
                 Tier = Data.get('QualityTier')
                 ContentClass = Data.get('ContentClass')
-                if Tier is not None and (not isinstance(Tier, int) or not 1 <= Tier <= 5):
-                    return jsonify({'Success': False, 'Message': 'QualityTier must be 1-5 or null'}), 400
+                if Tier is not None and (not isinstance(Tier, int) or Tier not in _LadderTiers()):
+                    return jsonify({'Success': False, 'Message': f'QualityTier must be one of the ladder tiers {_LadderTiers()} or null'}), 400
                 if ContentClass is not None and ContentClass not in ('live_action', 'animation'):
                     return jsonify({'Success': False, 'Message': 'ContentClass must be live_action, animation or null'}), 400
                 from Features.Policy.GenreQualityTierRepository import GenreQualityTierRepository

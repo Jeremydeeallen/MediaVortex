@@ -418,6 +418,8 @@ class WebServiceApp:
         self.App.register_blueprint(TranscodeJobBlueprint)
         self.App.register_blueprint(self.FileScanningController.Blueprint)
         self.App.register_blueprint(self.ProfileController.Blueprint)
+        from Features.Policy.EncoderSettingsController import EncoderSettingsController
+        self.App.register_blueprint(EncoderSettingsController().Blueprint)
         self.App.register_blueprint(self.FileReplacementController.Blueprint)
         self.App.register_blueprint(QualityTestBlueprint)
         self.App.register_blueprint(ServiceStatusBlueprint, url_prefix='/api')

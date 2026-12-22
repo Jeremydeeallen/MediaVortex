@@ -38,7 +38,7 @@ class TestTranscodingSettingsRoundTrip(unittest.TestCase):
     def test_get_returns_all_sections(self):
         Body = self._Get()
         self.assertIn('BitrateLadder', Body)
-        self.assertIn('IcqLadder', Body)
+        self.assertIn('TierLabels', Body)
         self.assertIn('VideoCompliance', Body)
         self.assertIn('Confidence', Body)
         self.assertIn('QualityTestEnabled', Body)
@@ -53,23 +53,23 @@ class TestTranscodingSettingsRoundTrip(unittest.TestCase):
     def test_bitrate_ladder_populated_for_canary_families(self):
         Body = self._Get()
         Families = {R['Family'] for R in Body['BitrateLadder']}
-        self.assertIn('NVENC AV1 CANARY', Families)
-        # QSV AV1 CANARY populated only if TargetKbps present per row; verify at least NVENC family shape.
+        self.assertIn('ANY', Families)
         LiveAction = [R for R in Body['BitrateLadder']
-                      if R['Family'] == 'NVENC AV1 CANARY' and R['ContentClass'] == 'live_action']
+                      if R['Family'] == 'ANY' and R['ContentClass'] == 'live_action']
         Resolutions = {R['Resolution'] for R in LiveAction}
         for Res in ('480p', '720p', '1080p', '2160p'):
-            self.assertIn(Res, Resolutions, f"Resolution {Res} missing for NVENC live_action")
+            self.assertIn(Res, Resolutions, f"Resolution {Res} missing for the ANY tier ladder, live_action")
 
-    def test_icq_ladder_populated_for_qsv_family(self):
+    # see systemsettings.C10 -- the ladder's tiers come from Profiles, including the ICQ tiers 6 and 7; no ICQ ladder grid (Quality lives on EncoderSettings)
+    def test_tier_labels_cover_every_ladder_tier_and_icq_ladder_is_gone(self):
         Body = self._Get()
-        Families = {R['Family'] for R in Body['IcqLadder']}
-        self.assertIn('QSV AV1 CANARY', Families)
-        QsvRows = [R for R in Body['IcqLadder']
-                   if R['Family'] == 'QSV AV1 CANARY' and R['ContentClass'] == 'live_action']
-        self.assertGreaterEqual(len(QsvRows), 1)
-        for Tier in range(1, 6):
-            self.assertIn(f'Tier{Tier}', QsvRows[0])
+        self.assertNotIn('IcqLadder', Body)
+        Tiers = sorted(int(T) for T in Body['TierLabels'])
+        self.assertEqual(Tiers, [1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual(Body['TierLabels']['6'], 'ICQ')
+        Rows2160 = [R for R in Body['BitrateLadder'] if R['Family'] == 'ANY' and R['Resolution'] == '2160p' and R['ContentClass'] == 'live_action']
+        self.assertEqual(len(Rows2160), 1)
+        self.assertEqual(Rows2160[0]['Tier6'], 3000)
 
     def test_video_compliance_multiplier_round_trips(self):
         Original = self._Get()['VideoCompliance']
@@ -124,7 +124,7 @@ class TestTranscodingSettingsRoundTrip(unittest.TestCase):
         Body = self._Get()
         Sample = None
         for R in Body['BitrateLadder']:
-            if R['Family'] == 'NVENC AV1 CANARY' and R['ContentClass'] == 'live_action' and R['Resolution'] == '480p':
+            if R['Family'] == 'ANY' and R['ContentClass'] == 'live_action' and R['Resolution'] == '480p':
                 Sample = R
                 break
         self.assertIsNotNone(Sample, 'NVENC live_action 480p row missing')
@@ -133,7 +133,7 @@ class TestTranscodingSettingsRoundTrip(unittest.TestCase):
         Bumped = int(Original) + 7
         try:
             self._Put({'BitrateLadder': [{
-                'Family': 'NVENC AV1 CANARY',
+                'Family': 'ANY',
                 'ContentClass': 'live_action',
                 'Resolution': '480p',
                 'Tier2': Bumped,
@@ -142,12 +142,12 @@ class TestTranscodingSettingsRoundTrip(unittest.TestCase):
                 "SELECT MIN(pt.TargetKbps) AS v FROM Profiles p "
                 "JOIN ProfileThresholds pt ON pt.ProfileId = p.Id "
                 "WHERE p.Family = %s AND p.ContentClass = %s AND p.QualityTier = %s AND pt.Resolution = %s",
-                ('NVENC AV1 CANARY', 'live_action', 2, '480p'),
+                ('ANY', 'live_action', 2, '480p'),
             )
             self.assertEqual(int(Rows[0]['v']), Bumped)
         finally:
             self._Put({'BitrateLadder': [{
-                'Family': 'NVENC AV1 CANARY',
+                'Family': 'ANY',
                 'ContentClass': 'live_action',
                 'Resolution': '480p',
                 'Tier2': int(Original),

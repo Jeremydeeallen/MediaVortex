@@ -13,7 +13,7 @@ Owns what a file should become. Policy is operator data with one home per fact: 
 | W1 | Resolve a file's target (internal; every recompute, admission, encode, disposition) | none | in-process | `Features/Policy/TargetResolver.Resolve(MediaFileId)` / `.ResolveMany(Ids)` -> `SELECT ... FROM MediaFileTargets` |
 | W2 | Override a series' or a file's tier, see the resolved tier next to the control | `/Work/<bucket>` series dropdown; per-file control on `/Work` and `/Optimization` | `PUT /api/Policy/Override {StorageRootId, Scope, Key, QualityTier}`; `DELETE` same | `Features/Policy/TargetOverrideRepository.Upsert / Delete` -> `RecomputeForFiles` of the affected files |
 | W3 | Edit a ladder cell | `/settings` Transcoding card, ladder grid per content class with a frame-rate-class tab | `PUT /api/Policy/LadderCells` | `Features/Policy/LadderCellRepository.Update` -> recompute of files in that cell |
-| W4 | Edit an encoder's knobs for a tier | `/settings` Transcoding card, encoder settings grid per encoder | `PUT /api/Policy/EncoderSettings` | `Features/Policy/EncoderSettingsRepository.Update` (next encode reads it; no recompute needed) |
+| W4 | Edit an encoder's knobs for a tier | `/settings` Transcoding card, encoder settings grid per encoder | `GET` / `PUT /api/Policy/EncoderSettings` | `Features/Policy/EncoderSettingsController` -> `EncoderSettingsRepository.Update` (next encode reads it; no recompute needed). `GET /api/Policy/Tiers` lists the ladder tiers + library defaults for every tier picker (`TierLadderRepository.ListTierProfiles`) |
 | W5 | Edit a tier's acceptance (label, quality test required, VMAF min/max, held-frame thresholds) | `/settings` Transcoding card, tier table | `PUT /api/Policy/Tiers` | `Features/Policy/TierAcceptanceRepository.Update` (next disposition reads it) |
 | W6 | Edit a library's tier, class, genre source, review-before-replace; a genre's tier and class; frame-rate class boundaries | `/settings` Transcoding card, library table, genre table, frame-rate classes | `PUT /api/SystemSettings/LibraryTiers`, `PUT /api/SystemSettings/GenreTiers`, `PUT /api/Policy/FrameRateClasses` | `Features/Policy/LibraryPolicyRepository`, `GenreQualityTierRepository`, `FrameRateClassRepository` -> recompute of the affected library |
 
@@ -68,7 +68,8 @@ Features/Policy/TargetResolver.py             -- view row -> Target | Undecided 
 Features/Policy/Target.py                     -- frozen Target + Undecided
 Features/Policy/EncoderSelector.py            -- Workers.nvenccapable / qsvcapable -> encoder (S3)
 Features/Policy/LadderCellRepository.py       -- LadderCells (W3)
-Features/Policy/EncoderSettingsRepository.py  -- EncoderSettings (W4, S3)
+Features/Policy/EncoderSettingsRepository.py  -- EncoderSettings (W4, S3); ToProfileOverrides is the row -> command-knob mapping (C6)
+Features/Policy/EncoderSettingsController.py  -- GET/PUT /api/Policy/EncoderSettings, GET /api/Policy/Tiers (W4)
 Features/Policy/TierAcceptanceRepository.py   -- Profiles acceptance columns (W5)
 Features/Policy/TargetOverrideRepository.py   -- TargetOverrides (W2, S6)
 Features/Policy/LibraryPolicyRepository.py    -- StorageRoots tier/class/genre source/review flag (W6)

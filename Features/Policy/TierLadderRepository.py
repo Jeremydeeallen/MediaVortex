@@ -18,15 +18,6 @@ class BitrateLadderCell:
 
 
 @dataclass(frozen=True)
-# directive: transcode-flow-canonical | # see profiles.C3
-class IcqLadderCell:
-    Family: str
-    ContentClass: str
-    Tier: int
-    IcqQ: Optional[int]
-
-
-@dataclass(frozen=True)
 # directive: profile-row-lookup | # see profile-tier-ladder.S5 -- one joined Profiles + ProfileThresholds row; Columns carries every column for EncoderKnobs
 class ProfileRow:
     Columns: Dict[str, Any]
@@ -175,26 +166,16 @@ class TierLadderRepository:
         )
         return {int(R['qualitytier']): R['qualitylabel'] for R in Rows if R.get('qualitytier') is not None}
 
-    # directive: transcode-flow-canonical, profile-row-lookup | # see profiles.C3, profile-tier-ladder.C10
-    def GetIcqLadder(self) -> List[IcqLadderCell]:
+    # see policy.W2 -- the ladder's tiers as the pickers list them (tier, label, profile)
+    def ListTierProfiles(self) -> List[dict]:
         Rows = self.Db.ExecuteQuery(
-            "SELECT p.Family, pt.ContentClass, p.QualityTier, "
-            "  MIN(pt.IcqQ) AS icqq "
-            "FROM Profiles p "
-            "JOIN ProfileThresholds pt ON pt.ProfileId = p.Id "
-            "WHERE p.Family IS NOT NULL AND p.QualityTier IS NOT NULL "
-            "  AND pt.ContentClass IS NOT NULL AND pt.IcqQ IS NOT NULL "
-            "GROUP BY p.Family, pt.ContentClass, p.QualityTier "
-            "ORDER BY p.Family, pt.ContentClass, p.QualityTier"
+            "SELECT Id, ProfileName, QualityTier, QualityLabel FROM Profiles "
+            "WHERE Family = 'ANY' AND QualityLabel IS NOT NULL AND Active = TRUE "
+            "ORDER BY QualityTier"
         )
         return [
-            IcqLadderCell(
-                Family=R.get('family') or '',
-                ContentClass=R.get('contentclass') or '',
-                Tier=int(R.get('qualitytier') or 0),
-                IcqQ=int(R.get('icqq')) if R.get('icqq') is not None else None,
-            )
-            for R in Rows
+            {'QualityTier': int(R['qualitytier']), 'QualityLabel': R['qualitylabel'], 'ProfileName': R['profilename'], 'ProfileId': int(R['id'])}
+            for R in Rows if R.get('qualitytier') is not None
         ]
 
     # directive: transcode-flow-canonical, profile-row-lookup | # see profiles.C3, profile-tier-ladder.C10
@@ -210,14 +191,3 @@ class TierLadderRepository:
         )
         return int(Affected or 0)
 
-    # directive: transcode-flow-canonical, profile-row-lookup | # see profiles.C3, profile-tier-ladder.C10
-    def UpdateIcqCell(self, Family: str, ContentClass: str, Tier: int, IcqQ: int) -> int:
-        if IcqQ < 1 or IcqQ > 51:
-            raise ValueError(f"IcqQ must be in [1,51], got {IcqQ}")
-        Affected = self.Db.ExecuteNonQuery(
-            "UPDATE ProfileThresholds SET IcqQ = %s "
-            "WHERE ContentClass = %s "
-            "  AND ProfileId IN (SELECT Id FROM Profiles WHERE Family = %s AND QualityTier = %s)",
-            (int(IcqQ), ContentClass, Family, int(Tier)),
-        )
-        return int(Affected or 0)
