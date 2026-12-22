@@ -35,6 +35,9 @@ def _MakeDispatcher(AttemptRow=None, DeciderOutcome=None, GateConfig=None, Retry
     Cleanup = MagicMock()
     Ceiling = MagicMock()
     Ceiling.CeilingForAttempt.return_value = 96.0
+    from Features.QualityTesting.Disposition.OutputBitrateFloor import FloorFacts
+    Floor = MagicMock()
+    Floor.ForAttempt.return_value = FloorFacts(None, None)
     Disp = DispositionDispatcher(
         Decider=Decider,
         GateConfigRepository=GateRepo,
@@ -42,6 +45,7 @@ def _MakeDispatcher(AttemptRow=None, DeciderOutcome=None, GateConfig=None, Retry
         DatabaseService=Db,
         RetryBudgetService=RetryBudgetService,
         CeilingRepository=Ceiling,
+        FloorRepository=Floor,
     )
     return Disp, Db, Decider, Cleanup
 

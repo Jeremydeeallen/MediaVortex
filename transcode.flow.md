@@ -338,6 +338,7 @@ The disposition decision is **the only post-transcode branch point**. It reads f
 | attempt failed | `Reject` | `TranscodeFailed` |
 | `NewSizeBytes >= OldSizeBytes x (1 - MinOutputSavingsPercent)` | `Reject` | `NoSavings` |
 | `QualityTestRequired = FALSE` | `Hold` if `ReviewBeforeReplace` else `Replace` | `QualityTestNotRequired` |
+| encode row has `MinBitrateKbps` and output video kbps (`NewSizeBytes x 8 / 1000 / seconds - source audio kbps`) < it | `Requeue` (tier + 1, same path as `VmafBelowMin`) | `BitrateBelowFloor` |
 | VMAF missing | `Pending` (QT row created) | `AwaitingVmaf` |
 | held-frame content (`HeldFrameDetectionThreshold`): P25 < `HeldFrameP25Min` or mean < `HeldFrameMeanMin`; live action: P10 < `LiveActionP10Min`; or mean < `VmafMin` | `Requeue` when budget remains and a `LadderCell` exists at `Tier + 1`; else `Reject` | `VmafBelowMin`; `RetryBudgetExhausted` / `QualityCeilingReached` |
 | `VmafMax` set and mean > `VmafMax` | `Hold` | `VmafAboveMax` |

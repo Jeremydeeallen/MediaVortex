@@ -23,6 +23,15 @@ class PostTranscodeDispositionDecider:
         if not bool(Attempt.get('QualityTestRequired')):
             return Disposition(Action='Replace', Reason='QualityTestNotRequired')
 
+        # see transcode.ST7 -- an encode under its row's MinBitrateKbps is re-run one tier up before any VMAF is spent
+        MinBitrateKbps = GateConfig.get('MinBitrateKbps')
+        if MinBitrateKbps is not None:
+            OutputVideoKbps = self._ParseFloat(Attempt.get('OutputVideoKbps'))
+            if OutputVideoKbps is None:
+                raise ValueError("MinBitrateKbps is set on the encode row but the attempt has no OutputVideoKbps")
+            if OutputVideoKbps < float(MinBitrateKbps):
+                return Disposition(Action='Requeue', Reason='BitrateBelowFloor')
+
         VmafScore = self._ParseFloat(Attempt.get('VmafScore'))
         if VmafScore is not None:
             MinThreshold = float(GateConfig.get('VmafAutoReplaceMinThreshold', 80.0))

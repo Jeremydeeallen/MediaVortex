@@ -5,6 +5,7 @@ from typing import Optional
 from Core.Logging.LoggingService import LoggingService
 from Features.Policy.LadderCellRepository import LadderCellRepository
 from Features.QualityTesting.Disposition.Disposition import Disposition
+from Features.QualityTesting.Disposition.OutputBitrateFloor import FloorFacts, OutputBitrateFloorRepository
 from Features.QualityTesting.Models.DispositionResult import DispositionResult
 
 
@@ -17,9 +18,11 @@ class DispositionDispatcher:
 
     # directive: remove-savings-gate | # see disposition.C4
     def __init__(self, Decider, GateConfigRepository, AttemptCleanupService, DatabaseService,
-                 RetryBudgetService=None, RequeueScheduler=None, RetainInprogressPolicy=None, CeilingRepository=None):
+                 RetryBudgetService=None, RequeueScheduler=None, RetainInprogressPolicy=None, CeilingRepository=None,
+                 FloorRepository=None):
         self.Decider = Decider
         self.CeilingRepository = CeilingRepository or LadderCellRepository(DatabaseService)  # see policy.C10
+        self.FloorRepository = FloorRepository or OutputBitrateFloorRepository(DatabaseService)  # see transcode.ST7 -- MinBitrateKbps floor
         self.GateConfigRepository = GateConfigRepository
         self.AttemptCleanupService = AttemptCleanupService
         self.DatabaseService = DatabaseService
@@ -51,9 +54,10 @@ class DispositionDispatcher:
 
             GateConfig = self.GateConfigRepository.Get()
             VmafCapableWorkerOnline = self._QueryVmafCapableWorkerOnline()
-            Attempt = self._BuildDeciderInput(Row, VmafCapableWorkerOnline, EncodeSucceeded)
+            Floor = self.FloorRepository.ForAttempt(TranscodeAttemptId)  # see transcode.ST7
+            Attempt = self._BuildDeciderInput(Row, VmafCapableWorkerOnline, EncodeSucceeded, Floor)
             VmafMax = self.CeilingRepository.CeilingForAttempt(TranscodeAttemptId)  # see policy.C10
-            GateInput = self._BuildGateInput(GateConfig, VmafMax)
+            GateInput = self._BuildGateInput(GateConfig, VmafMax, Floor)
 
             Outcome = self.Decider.Decide(Attempt, GateInput)
             Outcome, EscalatedProfileId = self._EnforceQualityCeiling(Outcome, Row, TranscodeAttemptId)
@@ -63,7 +67,7 @@ class DispositionDispatcher:
             self._MaybeCleanupArtifacts(TranscodeAttemptId, Outcome.Action, Outcome.Reason)
             self._MaybeScheduleRequeue(TranscodeAttemptId, Outcome.Action, Row, EscalatedProfileId)
 
-            AuditPayload = self._BuildAuditPayload(TranscodeAttemptId, Attempt, VmafCapableWorkerOnline, GateConfig, VmafMax)
+            AuditPayload = self._BuildAuditPayload(TranscodeAttemptId, Attempt, VmafCapableWorkerOnline, GateConfig, VmafMax, Floor)
             LoggingService.LogInfo(
                 f"Disposition for TranscodeAttempt {TranscodeAttemptId}: {Outcome.Action} (Reason={Outcome.Reason}) inputs={json.dumps(AuditPayload, default=str)}",
                 "DispositionDispatcher", "Dispatch",
@@ -143,7 +147,8 @@ class DispositionDispatcher:
             return False
 
     # directive: e2e-bug-fixes | # see e2e-bug-fixes.C30 -- EncodeSucceeded arrives from caller; fall back to Row.get('Success') only for legacy re-dispatch paths (VMAF landing, operator skip) that don't carry an explicit encode-success signal.
-    def _BuildDeciderInput(self, Row: dict, VmafCapableWorkerOnline: bool, EncodeSucceeded: Optional[bool] = None) -> dict:
+    def _BuildDeciderInput(self, Row: dict, VmafCapableWorkerOnline: bool, EncodeSucceeded: Optional[bool] = None,
+                           Floor: Optional[FloorFacts] = None) -> dict:
         SuccessInput = EncodeSucceeded if EncodeSucceeded is not None else bool(Row.get('Success'))
         return {
             'Success': SuccessInput,
@@ -155,6 +160,7 @@ class DispositionDispatcher:
             'MediaFileId': Row.get('MediaFileId'),
             'BucketKey': self._BuildBucketKey(Row),
             'VideoSlotStrategy': Row.get('VideoSlotStrategy'),
+            'OutputVideoKbps': Floor.OutputVideoKbps if Floor is not None else None,
         }
 
     # directive: transcode-flow-canonical | # see transcode.ST7 -- C14 BucketKey wire-up
@@ -228,10 +234,11 @@ class DispositionDispatcher:
         return json.loads(Raw)
 
     # directive: remove-savings-gate | # see disposition.S2
-    def _BuildGateInput(self, GateConfig, VmafMax) -> dict:
+    def _BuildGateInput(self, GateConfig, VmafMax, Floor: Optional[FloorFacts] = None) -> dict:
         return {
             'VmafAutoReplaceMinThreshold': float(GateConfig.VmafAutoReplaceMinThreshold),
             'VmafMax': VmafMax,
+            'MinBitrateKbps': Floor.MinBitrateKbps if Floor is not None else None,
             'WhenVmafUnavailable': GateConfig.WhenVmafUnavailable,
             'QualityTestEnabled': bool(getattr(GateConfig, 'QualityTestEnabled', True)),
             'MinConfidenceSampleCount': int(getattr(GateConfig, 'MinConfidenceSampleCount', 10)),
@@ -240,7 +247,8 @@ class DispositionDispatcher:
         }
 
     # directive: perfect-solid-transcode-pipeline | # see perfect-solid-transcode-pipeline.C8
-    def _BuildAuditPayload(self, TranscodeAttemptId: int, Attempt: dict, VmafCapableWorkerOnline: bool, GateConfig, VmafMax) -> dict:
+    def _BuildAuditPayload(self, TranscodeAttemptId: int, Attempt: dict, VmafCapableWorkerOnline: bool, GateConfig, VmafMax,
+                           Floor: Optional[FloorFacts] = None) -> dict:
         """Assemble the audit payload for the single rolled-up INFO log line per decision."""
         return {
             'TranscodeAttemptId': TranscodeAttemptId,
@@ -252,6 +260,8 @@ class DispositionDispatcher:
             'VmafCapableWorkerOnline': VmafCapableWorkerOnline,
             'VmafAutoReplaceMinThreshold': float(GateConfig.VmafAutoReplaceMinThreshold),
             'VmafMax': VmafMax,
+            'MinBitrateKbps': Floor.MinBitrateKbps if Floor is not None else None,
+            'OutputVideoKbps': Floor.OutputVideoKbps if Floor is not None else None,
             'WhenVmafUnavailable': GateConfig.WhenVmafUnavailable,
             'QualityTestEnabled': bool(getattr(GateConfig, 'QualityTestEnabled', True)),
         }

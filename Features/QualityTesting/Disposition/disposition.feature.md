@@ -33,6 +33,7 @@ C5. **Terminal-disposition cleanup is centralized + policy-driven.** `Dispositio
 | S3 | `Dispatcher._CommitDisposition -> DB UPDATE` | Dispatcher | `UPDATE TranscodeAttempts SET Disposition, DispositionReason, DispositionDecidedAt WHERE Id=...` | Idempotent on re-dispatch (cached check at S1) | Log entry: `Disposition for TranscodeAttempt <id>: <Action> (Reason=<Reason>) inputs={...}` |
 | S4 | `Terminal disposition -> AttemptCleanupService.Cleanup` | Dispatcher | `(TranscodeAttemptId: int)` for Action in (Reject, Requeue) unless `RetainInprogressPolicy.ShouldRetain(Reason)` | staged `.ip` at the row's `OutputStorageRootId` + `OutputRelativePath` (worker-resolved) deleted if on disk, then `DELETE FROM TemporaryFilePaths WHERE TranscodeAttemptId = ...`; a placed `-mv` output is never touched | `Tests/Contract/TestAttemptCleanupService.py`; `SELECT COUNT(*) FROM TemporaryFilePaths tfp JOIN TranscodeAttempts ta ON ta.Id = tfp.TranscodeAttemptId WHERE ta.Disposition IN ('Reject','Requeue') AND ta.DispositionReason NOT IN ('TestMode')` -> 0 |
 | S5 | `Requeue -> NextTierAdjuster` | Dispatcher `_EnforceQualityCeiling` on Requeue outcomes | `(CurrentProfileName)` | `NextTierProfile` or None (ceiling); Ceiling folds Requeue -> Reject/QualityCeilingReached | `TestNextTierAdjuster.py` |
+| S6 | `Dispatcher -> OutputBitrateFloorRepository.ForAttempt` | Dispatcher before `Decide` | `(TranscodeAttemptId: int)` | `FloorFacts(MinBitrateKbps: int or None, OutputVideoKbps: float or None)`; `MinBitrateKbps` lands in the gate dict, `OutputVideoKbps` in the attempt dict; the decider returns `Requeue/BitrateBelowFloor` when output < floor | `Tests/Contract/TestBitrateFloorDisposition.py` |
 
 ## Status
 
@@ -47,6 +48,8 @@ ACTIVE. Escalation on Requeue is tier-ladder-driven via `NextTierAdjuster`.
 | `Features/QualityTesting/Disposition/RetryBudgetService.py` | C3 DB-fresh retry budget (counts Disposition='Requeue') |
 | `Features/QualityTesting/Disposition/AttemptCleanupService.py` | C5 staged-file + TFP cleanup chokepoint |
 | `Features/QualityTesting/Disposition/DispositionDispatcher.py` | C4 orchestrator |
+| `Features/QualityTesting/Disposition/OutputBitrateFloor.py` | S6 floor facts (encode-row `MinBitrateKbps` + output video kbps) |
+| `Tests/Contract/TestBitrateFloorDisposition.py` | S6 |
 | `Features/TranscodeJob/Adjustments/NextTierAdjustmentCalculator.py` | S5 tier-ladder escalation |
 | `Features/QualityTesting/PostTranscodeDispositionService.py` | facade preserving backward compat |
 | `Tests/Contract/TestDisposition.py` | C1 |
