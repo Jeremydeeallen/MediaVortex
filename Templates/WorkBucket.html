@@ -148,13 +148,14 @@
     return Default != null ? Default : 2;
   }
 
-  function PopulateTierSelects() {
+  // see work-bucket.C12 -- a drive / source change resets the picker to that library's default; only a re-render keeps the operator's pick
+  function PopulateTierSelects(KeepPick) {
     if (!TierOptions.length) return;
     const Default = DefaultTierForSelectedDrive();
     ['bulk-tier', 'files-tier'].forEach(Id => {
       const Sel = document.getElementById(Id);
       if (!Sel) return;
-      const Previous = Sel.value;
+      const Previous = KeepPick === true ? Sel.value : null;
       Sel.innerHTML = '';
       TierOptions.forEach(T => {
         const Opt = document.createElement('option');
@@ -578,7 +579,7 @@
     setTimeout(() => Wrap.remove(), 5000);
   }
 
-  document.getElementById('btn-apply').addEventListener('click', () => { CurrentPage = 1; PopulateTierSelects(); LoadCurrent(); });
+  document.getElementById('btn-apply').addEventListener('click', () => { CurrentPage = 1; PopulateTierSelects(true); LoadCurrent(); });
   document.getElementById('filter-search').addEventListener('keydown', E => { if (E.key === 'Enter') { CurrentPage = 1; LoadCurrent(); } });
   document.getElementById('view-series').addEventListener('click', () => SetView('series'));
   document.getElementById('view-files').addEventListener('click', () => SetView('files'));
