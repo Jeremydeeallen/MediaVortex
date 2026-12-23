@@ -1,7 +1,8 @@
 # Current Directive
 
 **Set:** 2026-12-23
-**Status:** Active -- phase: IMPLEMENTING
+**Closed:** 2026-12-23
+**Status:** Closed -- Success
 **Slug:** website-overhaul
 **Replaces:** none (new directive)
 
@@ -120,9 +121,9 @@ Features/FailureAccounting/failure-accounting.feature.md / .flow.md, Features/Sh
 
 | Source artifact | Target file | Commit |
 |---|---|---|
-| I1 criteria + seams (repository shape, reason summarizer, API -> page) | `Features/RecentTranscodes/recent-transcodes.feature.md` (new, at DELIVERING) | TBD until close |
-| `/History` table workflow | `Features/SharedTable/shared-table-renderer.feature.md` W10 | TBD until close |
-| Operator UI preferences + per-item procedure | `.claude/skills/mediavortex-ui-clean/SKILL.md` | TBD until close |
+| I1 + I2 criteria + seams (repository shape, reason summarizer, API -> page, blocked + Reset) | `Features/RecentTranscodes/recent-transcodes.feature.md` (new, at DELIVERING) | 9b9b6bfc |
+| `/History` table workflow | `Features/SharedTable/shared-table-renderer.feature.md` W10 | fa648df9 (W4 dropped -> W10 in 5fa7221b) |
+| Operator UI preferences + per-item procedure | `.claude/skills/mediavortex-ui-clean/SKILL.md` | 5fa7221b |
 
 ### Verification
 
