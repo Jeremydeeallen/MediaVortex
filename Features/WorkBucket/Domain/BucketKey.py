@@ -65,6 +65,15 @@ _REGISTRY = (
         Subtitle='Files where compliance has not decided (probe pending or permanently deferred).',
         Icon='fas fa-question-circle',
     ),
+    # see scan.C18
+    BucketKey(
+        UrlKey='Excluded',
+        BucketName='Excluded',
+        ProcessingMode='Transcode',
+        Title='Excluded',
+        Subtitle='Files under a directory excluded on /settings. Browse only; they cannot be queued.',
+        Icon='fas fa-ban',
+    ),
 )
 
 

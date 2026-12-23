@@ -27,30 +27,13 @@ class FileManagerService:
         self.ProcessedFiles = 0
         self.SkippedFiles = 0
         self.FFmpegAnalysisService = FFmpegAnalysisService(FFprobePath=FFprobePath)
-        self.ExcludedDirectories = self._LoadExcludedDirectories()
+        self.ExcludedDirectories = []
 
+    # see scan.C18 -- read fresh at the start of every scan, resolved to this worker's local prefixes so canonical X:\ entries match /mnt/... walks
     def _LoadExcludedDirectories(self) -> List[str]:
-        """Load excluded directories from SystemSettings."""
-        try:
-            from Repositories.DatabaseManager import DatabaseManager
-            db_manager = DatabaseManager()
-
-            # Get excluded directories setting (comma-separated list)
-            excluded_setting = db_manager.GetSystemSetting('ExcludedDirectories')
-
-            if excluded_setting:
-                excluded = [LocalNormCase(d.strip()) for d in excluded_setting.split(',') if d.strip()]
-                LoggingService.LogInfo(f"Loaded {len(excluded)} excluded directories", 'FileManagerService', '_LoadExcludedDirectories')
-                return excluded
-            else:
-                default_excluded = 'Z:\\Videos\\downloads'
-                db_manager.AddOrUpdateSystemSetting('ExcludedDirectories', default_excluded, 'Comma-separated list of directories to exclude from scanning', 'text')
-                LoggingService.LogInfo(f"Created ExcludedDirectories setting with default: {default_excluded}", 'FileManagerService', '_LoadExcludedDirectories')
-                return [LocalNormCase(default_excluded)]
-
-        except Exception as e:
-            LoggingService.LogException("Error loading excluded directories", e, 'FileManagerService', '_LoadExcludedDirectories')
-            return []
+        from Core.Path.Worker import Worker
+        from Features.FileScanning.ExcludedDirectoriesRepository import ExcludedDirectoriesRepository
+        return [LocalNormCase(P) for P in ExcludedDirectoriesRepository().LocalPrefixes(Worker.Current())]
 
     # directive: orphan-generators-stop -- underscore-prefix basenames are staging/scratch dirs by repo convention; never ingest.
     STAGING_BASENAME_EXCLUSIONS = ('_downloads', '_audiotests', '_testing')
@@ -143,7 +126,8 @@ class FileManagerService:
     def ScanDirectory(self, directoryPath: str, recursive: bool = True) -> List[str]:
         """Scan directory for media files with Unicode character support."""
         mediaFiles = []
-        
+        self.ExcludedDirectories = self._LoadExcludedDirectories()
+
         try:
             LoggingService.LogFunctionEntry("ScanDirectory", 'FileManagerService', directoryPath, recursive=recursive)
             
@@ -162,7 +146,6 @@ class FileManagerService:
                 LoggingService.LogWarning(f"Path is not a directory: {directoryPath}", 'ScanDirectory', 'FileManagerService')
                 return mediaFiles
             
-            # Scan the directory
             if recursive:
                 for root, dirs, files in os.walk(directoryPath):
                     # Filter out excluded directories (modifying dirs in-place prevents os.walk from descending into them)

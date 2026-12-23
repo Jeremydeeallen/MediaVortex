@@ -25,7 +25,7 @@ class TestWorkBucketGeneratedColumn(unittest.TestCase):
         )
         self.assertTrue(Rows, "WorkBucket column must exist")
         Expr = Rows[0]['generation_expression']
-        for Token in ("'Unclassified'", "'Compliant'", "'Transcode'", "'Remux'", "'AudioFix'"):
+        for Token in ("'Excluded'", "'Unclassified'", "'Compliant'", "'Transcode'", "'Remux'", "'AudioFix'"):
             self.assertIn(Token, Expr, f"WorkBucket CASE must include {Token} per C33")
 
     def test_no_media_file_row_has_null_bucket(self):
@@ -38,7 +38,7 @@ class TestWorkBucketGeneratedColumn(unittest.TestCase):
         Db = DatabaseService()
         Rows = Db.ExecuteQuery("SELECT DISTINCT WorkBucket FROM MediaFiles")
         Distinct = {R['workbucket'] for R in Rows}
-        Allowed = {'Compliant', 'Unclassified', 'Transcode', 'Remux', 'AudioFix'}
+        Allowed = {'Excluded', 'Compliant', 'Unclassified', 'Transcode', 'Remux', 'AudioFix'}
         self.assertTrue(Distinct.issubset(Allowed),
             f"Distinct buckets {Distinct} must be subset of {Allowed} per C33")
 

@@ -145,7 +145,7 @@
     "Services/FFmpegAnalysisService.py": 6,
     "Services/FFmpegScreenshotService.py": 4,
     "Services/FFmpegService.py": 12,
-    "Services/FileManagerService.py": 22,
+    "Services/FileManagerService.py": 21,
     "Services/FilenameResolutionService.py": 6,
     "Services/HardwareMonitorService.py": 4,
     "Services/JellyfinNotifyService.py": 3,

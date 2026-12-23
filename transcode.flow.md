@@ -32,7 +32,8 @@ Bucket, first matching row wins:
 
 | # | Bucket | A file lands here when |
 |---|---|---|
-| 1 | `Compliant` | It is our own finished output: `TranscodedByMediaVortex` (D7) |
+| 0 | `Excluded` | It sits under a directory on the `/settings` exclusion list (`MediaFiles.Excluded`, `scan.feature.md` C18). Never queued |
+| 1 | `Compliant` | It is our own finished output with its Dialog Boost track: `TranscodedByMediaVortex` (D7) and `HasDialogBoostTrack` |
 | 2 | `Unclassified` | Any of the three dimensions below is undecided. Held out of the queue |
 | 3 | `Compliant` | Video, Container and Audio all pass |
 | 4 | `Transcode` | Video fails |

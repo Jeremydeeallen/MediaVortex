@@ -791,14 +791,23 @@ class SystemSettingsController:
                 if any(_ShapeEquals(d, NormalizedNewDir) for d in ExcludedDirs):
                     return jsonify({'Success': False, 'ErrorMessage': 'Directory is already excluded'}), 400
 
+                # see scan.C18 -- only a path under a storage root can be excluded; refuse anything else at the boundary
+                from Core.Path.Path import PathError
+                from Features.FileScanning.ExcludedDirectoriesRepository import ExcludedDirectoriesRepository, ParseExcludedDirectory
+                try:
+                    ParseExcludedDirectory(Directory)
+                except PathError:
+                    return jsonify({'Success': False, 'ErrorMessage': f'{Directory} is not under a storage root (e.g. X:\\Videos\\VR)'}), 400
+
                 ExcludedDirs.append(Directory)
                 self.Repository.AddOrUpdateSystemSetting(
                     'ExcludedDirectories', ','.join(ExcludedDirs),
                     'Comma-separated list of directories to exclude from scanning', 'text'
                 )
+                Changed, Dequeued = ExcludedDirectoriesRepository().ApplyToMediaFiles()
 
-                LoggingService.LogInfo(f"Added excluded directory: {Directory}", 'SystemSettingsController', 'AddExcludedDirectory')
-                return jsonify({'Success': True, 'Message': f'Directory excluded: {Directory}'})
+                LoggingService.LogInfo(f"Added excluded directory: {Directory} ({Changed} files excluded, {Dequeued} pending jobs removed)", 'SystemSettingsController', 'AddExcludedDirectory')
+                return jsonify({'Success': True, 'Message': f'Directory excluded: {Directory} ({Changed} files excluded, {Dequeued} pending jobs removed)'})
 
             except Exception as e:
                 LoggingService.LogException("Error adding excluded directory", e, 'AddExcludedDirectory', 'SystemSettingsController')
@@ -834,9 +843,12 @@ class SystemSettingsController:
                     'ExcludedDirectories', NewValue,
                     'Comma-separated list of directories to exclude from scanning', 'text'
                 )
+                # see scan.C18
+                from Features.FileScanning.ExcludedDirectoriesRepository import ExcludedDirectoriesRepository
+                Changed, _ = ExcludedDirectoriesRepository().ApplyToMediaFiles()
 
-                LoggingService.LogInfo(f"Removed excluded directory: {Directory}", 'SystemSettingsController', 'RemoveExcludedDirectory')
-                return jsonify({'Success': True, 'Message': f'Exclusion removed: {Directory}'})
+                LoggingService.LogInfo(f"Removed excluded directory: {Directory} ({Changed} files back in their buckets)", 'SystemSettingsController', 'RemoveExcludedDirectory')
+                return jsonify({'Success': True, 'Message': f'Exclusion removed: {Directory} ({Changed} files back in their buckets)'})
 
             except Exception as e:
                 LoggingService.LogException("Error removing excluded directory", e, 'RemoveExcludedDirectory', 'SystemSettingsController')

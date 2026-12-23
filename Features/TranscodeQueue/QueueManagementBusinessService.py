@@ -1709,6 +1709,15 @@ class QueueManagementBusinessService:
                 LoggingService.LogWarning(errorMsg, "QueueManagementBusinessService", "AddJobToQueue")
                 return {"Success": False, "ErrorMessage": errorMsg}
 
+            # see scan.C18 -- a file under an excluded directory is outside MediaVortex; ForceAdd cannot override
+            if self.DatabaseManager.DatabaseService.ExecuteQuery("SELECT 1 FROM MediaFiles WHERE Id = %s AND Excluded", (int(MediaFileId),)):
+                errorMsg = (
+                    f"MediaFileId {MediaFileId} ({mediaFile.FileName}) is under an excluded directory and cannot be queued "
+                    f"(even with ForceAdd); remove the exclusion on /settings first."
+                )
+                LoggingService.LogWarning(errorMsg, "QueueManagementBusinessService", "AddJobToQueue")
+                return {"Success": False, "ErrorMessage": errorMsg}
+
             # Targeted per-MediaFileId dedup; returns AlreadyQueued=True with existing row ID so callers can be idempotent.
             ExistingRows = self.DatabaseManager.DatabaseService.ExecuteQuery(
                 "SELECT Id FROM TranscodeQueue WHERE MediaFileId = %s AND Status = 'Pending' LIMIT 1",
