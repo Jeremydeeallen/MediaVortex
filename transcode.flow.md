@@ -381,6 +381,8 @@ ORDER BY DispositionDecidedAt DESC;
 
 ## Stage 7: VERIFY -- Verify Execution (when Disposition='Pending' on first decision) (`ST8`)
 
+**Output-integrity gate (every mode, before any disposition):** the staged output's container duration must match the source's catalog duration (`MediaFiles.DurationMinutes`) within max(2 s, 1 %), and ffprobe must read the container without an error. Otherwise the job fails and the `.ip` is deleted -- nothing is replaced. Reason: a truncated stream-copy of a damaged source matches the source's own checksum (2026-12-23, attempt 104332).
+
 **Trigger:** Stage 6 enqueued a row to `QualityTestingQueue` with `Status='Pending'`. Two consumers can resolve the row:
 
 | Path | Consumer | Condition |

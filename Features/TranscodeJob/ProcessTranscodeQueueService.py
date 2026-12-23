@@ -580,6 +580,9 @@ class ProcessTranscodeQueueService:
     # directive: label-decides-command | # see transcode.ST8
     def _VerifyVideoCopyStage(self, Job: TranscodeQueueModel, StagedOutputPath: str, TranscodeAttemptId: int) -> Optional[str]:
         """Return None when the stage produced what its label promises, else the failure reason."""
+        DurationError = self._OutputDurationError(Job, StagedOutputPath)
+        if DurationError:
+            return DurationError
         ChecksumOutcome = self._VerifyStreamCopyChecksum(Job, StagedOutputPath, TranscodeAttemptId)
         if not ChecksumOutcome['Success']:
             return ChecksumOutcome['ErrorMessage']
@@ -667,6 +670,29 @@ class ProcessTranscodeQueueService:
                 Ex, "ProcessTranscodeQueueService", "_VerifyStreamCopyChecksum",
             )
             return {'Success': False, 'Vmaf': None, 'ErrorMessage': f'StreamCopy verify raised: {str(Ex)[:200]}'}
+
+    # see transcode.ST8 -- every stage's output must run as long as the catalog says the source does (a truncated read of a corrupt source matches its own checksum)
+    def _OutputDurationError(self, Job: TranscodeQueueModel, StagedOutputPath: str) -> Optional[str]:
+        import subprocess
+        Rows = self.DatabaseManager.DatabaseService.ExecuteQuery(
+            "SELECT DurationMinutes FROM MediaFiles WHERE Id = %s", (int(Job.MediaFileId),)
+        )
+        if not Rows or Rows[0]['DurationMinutes'] is None:
+            return f"Duration verify: MediaFile {Job.MediaFileId} has no catalog duration"
+        Expected = float(Rows[0]['DurationMinutes']) * 60.0
+        Result = subprocess.run(
+            [self.FFprobePath, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', StagedOutputPath],
+            capture_output=True, text=True, timeout=120, creationflags=NoWindowFlags(),
+        )
+        Raw = Result.stdout.strip()
+        if Result.returncode != 0 or not Raw:
+            return f"Duration verify: ffprobe could not read the output duration ({Result.stderr.strip()[:200]})"
+        if Result.stderr.strip():
+            return f"Output container is damaged, nothing replaced: {Result.stderr.strip()[:200]}"
+        Actual = float(Raw)
+        if abs(Actual - Expected) > max(2.0, Expected * 0.01):
+            return f"Output runs {Actual:.1f}s but the source runs {Expected:.1f}s; output is truncated or padded, nothing replaced"
+        return None
 
     # directive: transcode-flow-canonical | # see transcode.ST8 -- ffprobe per-packet data_hash chain (muxer-independent, BUG-0084 fix)
     def _ComputeVideoStreamMd5(self, LocalPath: str) -> Optional[str]:
@@ -1116,6 +1142,13 @@ class ProcessTranscodeQueueService:
                 NewSizeBytes = TranscodeResult.get("NewSizeBytes", 0)
                 RawOutputFilePath = TranscodeResult.get("OutputFilePath", "")
                 OutputFilePath = RawOutputFilePath[:-len('.ip')] if RawOutputFilePath.endswith('.ip') else RawOutputFilePath
+
+                # see transcode.ST8 -- a truncated or damaged encode fails the job before any disposition
+                DurationError = self._OutputDurationError(Job, RawOutputFilePath)
+                if DurationError:
+                    self._DeleteInProgressFile(RawOutputFilePath)
+                    self.HandleJobFailure(Job, DurationError, TranscodeAttemptId, ActiveJobId)
+                    return
 
                 # Calculate size reduction metrics
                 SizeReductionBytes = 0

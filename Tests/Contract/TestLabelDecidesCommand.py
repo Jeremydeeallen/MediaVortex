@@ -62,6 +62,7 @@ class TestVideoCopyStageVerification(unittest.TestCase):
         Service = ProcessTranscodeQueueService.__new__(ProcessTranscodeQueueService)
         Service.DatabaseManager = MagicMock()
         Service.ActiveJobRepository = MagicMock()
+        Service._OutputDurationError = MagicMock(return_value=None)
         Service._VerifyStreamCopyChecksum = MagicMock(return_value={
             'Success': ChecksumOk, 'Vmaf': None, 'ErrorMessage': None if ChecksumOk else 'StreamCopy checksum mismatch: source=a output=b',
         })
@@ -107,6 +108,7 @@ class TestVideoCopyStageVerification(unittest.TestCase):
         Service = ProcessTranscodeQueueService.__new__(ProcessTranscodeQueueService)
         Service.DatabaseManager = MagicMock()
         Service.ActiveJobRepository = MagicMock()
+        Service._OutputDurationError = MagicMock(return_value=None)
         Service._VerifyStreamCopyChecksum = MagicMock(return_value={'Success': True, 'Vmaf': None, 'ErrorMessage': None})
         Service._DeleteInProgressFile = MagicMock()
         Service.HandleJobFailure = MagicMock()
