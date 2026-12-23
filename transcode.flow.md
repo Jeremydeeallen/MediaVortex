@@ -33,7 +33,7 @@ Bucket, first matching row wins:
 | # | Bucket | A file lands here when |
 |---|---|---|
 | 0 | `Excluded` | It sits under a directory on the `/settings` exclusion list (`MediaFiles.Excluded`, `scan.feature.md` C18). Never queued |
-| 1 | `Compliant` | It is our own finished output with its Dialog Boost track: `TranscodedByMediaVortex` (D7) and `HasDialogBoostTrack` |
+| 1 | `Compliant` / `Unclassified` / `AudioFix` | It is our own output (`TranscodedByMediaVortex`, D7): judged on audio only -- `Compliant` when it has its Dialog Boost track or audio passes, `Unclassified` when audio is undecided, else `AudioFix`. Never `Transcode` or `Remux` |
 | 2 | `Unclassified` | Any of the three dimensions below is undecided. Held out of the queue |
 | 3 | `Compliant` | Video, Container and Audio all pass |
 | 4 | `Transcode` | Video fails |
@@ -64,7 +64,7 @@ Executable SSoT (must match this section exactly): the `WorkBucket` generation e
 
 **D6. The Audio stage emits the resolved audio policy's tracks (`AudioPolicyTracks`, ordered by `Ordinal`) per kept source language.** A `Dialog Boost` track = Demucs vocals-isolation on the source (once per encode; the Demucs pre-pass runs only when the policy has such a track). An `Original` track = one loudnorm block per kept source stream at the track's targets. The global policy carries Dialog Boost (default) + Original; a library policy may carry one `Original` track only. Details in `Features/AudioNormalization/audio-normalization.feature.md`.
 
-**D7. `TranscodedByMediaVortex = TRUE` is a terminal state.** We do not re-encode our own outputs. To change encoding, re-acquire source via Sonarr/Radarr -> fresh scan -> new MediaFile row without the flag. Its one implementation is the first branch of the `WorkBucket` generated column (D4); no vertical reads the flag.
+**D7. `TranscodedByMediaVortex = TRUE` is a terminal state.** We do not re-encode our own outputs. To change encoding, re-acquire source via Sonarr/Radarr -> fresh scan -> new MediaFile row without the flag. Its one implementation is row 1 of the `WorkBucket` generated column (D4): our output's video verdict is a recorded fact that never routes it (a quality-constant tier's output can legitimately sit above the kbps ceiling; an older tier's output is kept when the library's tier changes); only its audio can still route it, to AudioFix. No vertical reads the flag.
 
 **D8. Source file deleted after successful `ProcessFileReplacement`** (`Features/FileReplacement/TranscodedOutputPlacement.py:220`). Once transcode succeeds + MediaFiles row updated, the original .mkv/.mp4 is removed from disk. Sonarr/Radarr re-fetch is the only way to restore.
 

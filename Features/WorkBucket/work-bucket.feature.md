@@ -37,7 +37,7 @@ C5. Per-row Queue is idempotent. Returns `'queued'` first time, `'already_queued
 
 C6. Filters: multi-select drive + free-text series search. Pagination: 25 rows per page server-side via `Core.Querying.PagedQueryBuilder`.
 
-C7. `WorkBucket` is a GENERATED column. Canonical definition (diagram + evaluation order + terminal-state exception) lives at `transcode.flow.md` D4 + D7 -- this doc does not restate the CASE expression. Every MediaFile row has a non-NULL bucket. Verifiable: `SELECT generation_expression FROM information_schema.columns WHERE table_name='mediafiles' AND column_name='workbucket'` returns the seven-branch CASE described in `transcode.flow.md` D4.
+C7. `WorkBucket` is a GENERATED column. Canonical definition (diagram + evaluation order + terminal-state exception) lives at `transcode.flow.md` D4 + D7 -- this doc does not restate the CASE expression. Every MediaFile row has a non-NULL bucket. Verifiable: `SELECT generation_expression FROM information_schema.columns WHERE table_name='mediafiles' AND column_name='workbucket'` returns the CASE described in `transcode.flow.md` D4.
 
 C8. Every compliance evaluator resolves policy directly, no hierarchy resolver. What each vertical decides and from which knobs is stated once in `transcode.flow.md` D4. Each returns `(True|False|None, str|None)` without invoking `EffectiveProfileResolver`. Verifiable: `grep -n "EffectiveProfileResolver" Features/VideoEncoding/VideoVertical.py Features/ContainerFormat/ContainerVertical.py Features/AudioNormalization/AudioVertical.py` returns 0 lines. Contract test `Tests/Contract/TestVerticalsAreProfileIndependent.py` asserts Container always, and Video in a library with a default tier, decide a MediaFile with `AssignedProfile=NULL`.
 
