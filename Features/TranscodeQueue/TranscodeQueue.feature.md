@@ -28,6 +28,8 @@ Populates and manages the queue of files awaiting FFmpeg transcoding. Filters fi
 
 14. **[BUG-0124]** `POST /api/TranscodeQueue/AddJob` either forwards `QualityTier` / `QualityLabel` to `AddJobToQueue` or refuses them with 400; no body key the service understands is dropped on the floor. Verifiable: `POST {MediaFileId, QualityTier: 3}` against a Tier 1 file yields a queue row whose attempt carries the Tier 3 profile, or a 400 naming the key; contract test asserts the controller's accepted-key set equals the service's parameter set.
 
+15. **A Transcode job never encodes below the file's policy resolution.** Admission (every path, ForceAdd included) refuses a Transcode job whose profile -- the chosen tier, or the file's assigned profile when none is chosen -- would encode the file at a lower resolution than its policy target (`MediaFileTargets.TargetResolution`), and names the tier to use instead. Verifiable: queueing a 2160p xxx file (library tier 6) at tier 1 returns `Success=False` with "Refused: ... at 720p, below its policy resolution 2160p" and inserts no queue row; contract test `TestQueueDownscaleGuard.py`.
+
 ## Concurrency Notes
 
 The TranscodeQueue admission path is race-safe by construction. The invariant is **at most one Pending non-variant TranscodeQueue row per MediaFileId**, enforced atomically by a partial unique index plus `INSERT ... ON CONFLICT DO NOTHING`.

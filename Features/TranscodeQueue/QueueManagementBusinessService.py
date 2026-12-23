@@ -54,6 +54,13 @@ def _ResolveStorageRootIdForDrivePrefixFn(DrivePrefix: str) -> Optional[int]:
     return None
 
 
+# see transcodequeue.C15 -- '2160p' -> 2160; anything else (e.g. 'source') -> None, not comparable
+def _ResolutionLines(Label: Optional[str]) -> Optional[int]:
+    if not Label or not Label.endswith('p') or not Label[:-1].isdigit():
+        return None
+    return int(Label[:-1])
+
+
 class QueueManagementBusinessService:
     """Handles transcoding queue operations and population logic."""
 
@@ -1656,6 +1663,29 @@ class QueueManagementBusinessService:
         """
         return self.RecomputeForFiles(MediaFileIds)
 
+    # see transcodequeue.C15 -- the profile's encode resolution for this file vs the file's policy target resolution; None when the job may run
+    def _DownscaleBelowTargetError(self, mediaFile, ProfileName: Optional[str]) -> Optional[str]:
+        from Features.Policy.Target import Undecided
+        from Features.Policy.TargetResolver import TargetResolver
+        from Features.Policy.TierLadderRepository import TierLadderRepository
+        if not ProfileName:
+            return None
+        Db = self.DatabaseManager.DatabaseService
+        FileTarget = TargetResolver(Db).Resolve(int(mediaFile.Id))
+        if isinstance(FileTarget, Undecided):
+            return None
+        Row = TierLadderRepository(Db).GetProfileRow(ProfileName, FileTarget.ContentClass, FileTarget.SourceResolution)
+        if Row is None:
+            return None
+        Output, Wanted = _ResolutionLines(Row.TargetResolution), _ResolutionLines(FileTarget.TargetResolution)
+        if Output is None or Wanted is None or Output >= Wanted:
+            return None
+        return (
+            f"Refused: {ProfileName} would encode {mediaFile.FileName} at {Row.TargetResolution}, below its policy "
+            f"resolution {FileTarget.TargetResolution} (tier {FileTarget.Tier}). Queue it at tier {FileTarget.Tier} or higher, "
+            f"or change the library / file tier first."
+        )
+
     # directive: auto-handoff | # see transcode.ST2
     def AddJobToQueue(self, MediaFileId: int, Priority: int = None, ProfileId: int = None, StartTime: str = None, ForceAdd: bool = False, ProcessingMode: str = None, QualityLabel: str = None, QualityTier: int = None) -> Dict[str, Any]:
         """Add a specific media file to the transcoding queue; dedupe via typed-pair identity. ProcessingMode overrides MediaFile.WorkBucket; non-Transcode modes skip profile/savings/VMAF gates. QualityLabel/QualityTier resolve to ProfileId via ProfileRepository lookup (family-agnostic tier ladder, C25)."""
@@ -1740,14 +1770,23 @@ class QueueManagementBusinessService:
                 self.RecomputeForFiles([int(MediaFileId)])
 
             # Handle profile assignment if ProfileId is provided (user selected a profile)
+            EffectiveProfileName = mediaFile.AssignedProfile
             if ProfileId is not None:
-                # Get the profile and update the media file's assigned profile
                 profile = self.ProfileRepository.GetProfileById(ProfileId)
                 if not profile:
                     errorMsg = f"Profile with ID {ProfileId} not found"
                     LoggingService.LogError(errorMsg, "QueueManagementBusinessService", "AddJobToQueue")
                     return {"Success": False, "ErrorMessage": errorMsg}
+                EffectiveProfileName = profile.ProfileName
 
+            # see transcodequeue.C15 -- a Transcode job never outputs below the file's policy resolution; ForceAdd cannot override
+            if IsTranscodeMode:
+                DownscaleError = self._DownscaleBelowTargetError(mediaFile, EffectiveProfileName)
+                if DownscaleError:
+                    LoggingService.LogWarning(DownscaleError, "QueueManagementBusinessService", "AddJobToQueue")
+                    return {"Success": False, "ErrorMessage": DownscaleError}
+
+            if ProfileId is not None:
                 # Update media file's assigned profile
                 mediaFile.AssignedProfile = profile.ProfileName
                 self.DatabaseManager.SaveMediaFile(mediaFile)
