@@ -14,6 +14,17 @@
     <div id="TranscodesError" class="alert alert-danger py-2 small d-none"></div>
 
     <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <h6 class="mv-section-title text-danger">
+                <i class="fas fa-ban"></i> Blocked — retry cap reached <span class="badge bg-danger ms-1" id="BlockedCount">0</span>
+            </h6>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 d-none" id="BlockedResetAll">Reset all</button>
+        </div>
+        <div class="text-muted small mb-1">Not retried until reset. Reset lets the file be queued again.</div>
+        <div id="BlockedTableMount"><div class="text-muted small">Loading...</div></div>
+    </section>
+
+    <section class="mb-4">
         <h6 class="mv-section-title text-danger">
             <i class="fas fa-times-circle"></i> Recent Failures <span class="badge bg-danger ms-1" id="FailuresCount">0</span>
         </h6>
@@ -137,12 +148,43 @@ class _WhyRenderer extends ICellRenderer {
         const Why = El('span', 'mv-why', Row.Reason || '(no error recorded)');
         Why.title = 'Click for the full error';
         Why.addEventListener('click', () => {
-            document.getElementById('FailureDetailTitle').textContent = 'Attempt ' + Row.Id + ' — full error';
+            document.getElementById('FailureDetailTitle').textContent = (Row.Id != null ? 'Attempt ' + Row.Id : 'Last failure') + ' — full error';
             document.getElementById('FailureDetailBody').textContent = Row.ErrorMessage || '(no error recorded)';
             bootstrap.Modal.getOrCreateInstance(document.getElementById('FailureDetailModal')).show();
         });
         Wrap.appendChild(Why);
+        if (Row.Remediation) Wrap.appendChild(El('div', 'text-danger small', 'Fix: ' + Row.Remediation));
         return Wrap;
+    }
+}
+
+// see recent-transcodes.W2
+const ResetBlocked = async (Ids, Prompt) => {
+    if (!confirm(Prompt)) return;
+    const ErrorBox = document.getElementById('TranscodesError');
+    try {
+        const Resp = await fetch('/api/FailedJobs/ResetBulk', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ MediaFileIds: Ids, OperatorName: 'web-ui' })
+        });
+        const Body = await Resp.json();
+        if (!Body.Success) throw new Error(Body.Message);
+    } catch (E) {
+        ErrorBox.textContent = 'Reset failed: ' + E.message;
+        ErrorBox.classList.remove('d-none');
+        return;
+    }
+    LoadTranscodes();
+    if (window.MvUpdateNavBadges) window.MvUpdateNavBadges();
+};
+
+// see recent-transcodes.W2
+class _ResetRenderer extends ICellRenderer {
+    Render(_V, Row) {
+        const Btn = El('button', 'btn btn-sm btn-outline-success py-0', 'Reset');
+        Btn.type = 'button';
+        Btn.addEventListener('click', () => ResetBlocked([Row.MediaFileId], 'Reset the retry cap for this file?\n\n' + Row.File));
+        return Btn;
     }
 }
 
@@ -166,9 +208,20 @@ const _RenderTable = (Key, MountId, Rows, Cols) => {
     T._CellRegistry.Register('TxSize', _SizeRenderer);
     T._CellRegistry.Register('TxVmaf', _VmafRenderer);
     T._CellRegistry.Register('TxWhy', _WhyRenderer);
+    T._CellRegistry.Register('TxReset', _ResetRenderer);
     T.Render();
     _Tables[Key] = T;
 };
+
+// see recent-transcodes.S3
+const _BlockedColumns = () => [
+    new ColumnDefinition({ Key: 'FinishedAt', Header: 'Last failure', Sortable: true, CellRendererName: 'TxWhen', Width: '95px' }),
+    new ColumnDefinition({ Key: 'WorkerName', Header: 'Worker', Sortable: true, CellClass: 'mv-nowrap', Width: '110px' }),
+    new ColumnDefinition({ Key: 'FailureCount', Header: 'Fails', Sortable: true, Align: 'right', Width: '50px' }),
+    new ColumnDefinition({ Key: 'File', Header: 'File', Sortable: true, CellRendererName: 'TxPath', CellRendererOptions: { Field: 'File' }, Width: '40%' }),
+    new ColumnDefinition({ Key: 'Reason', Header: 'Why it failed', CellRendererName: 'TxWhy' }),
+    new ColumnDefinition({ Key: 'MediaFileId', Header: '', CellRendererName: 'TxReset', Align: 'right', Width: '70px' })
+];
 
 // see recent-transcodes.S3
 const _FailureColumns = () => [
@@ -199,6 +252,12 @@ const LoadTranscodes = async () => {
         const Body = await Resp.json();
         if (!Body.Success) throw new Error(Body.Message);
         ErrorBox.classList.add('d-none');
+        const Blocked = Body.Data.Blocked;
+        document.getElementById('BlockedCount').textContent = Body.Data.BlockedTotal;
+        const ResetAll = document.getElementById('BlockedResetAll');
+        ResetAll.classList.toggle('d-none', !Blocked.length);
+        ResetAll.onclick = () => ResetBlocked(Blocked.map(R => R.MediaFileId), 'Reset the retry cap for all ' + Blocked.length + ' blocked file(s)?');
+        _RenderTable('Blocked', 'BlockedTableMount', Blocked, _BlockedColumns());
         document.getElementById('FailuresCount').textContent = Body.Data.Failures.length;
         document.getElementById('SuccessesCount').textContent = Body.Data.Successes.length;
         _RenderTable('Failures', 'FailuresTableMount', Body.Data.Failures, _FailureColumns());

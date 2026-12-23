@@ -15,13 +15,13 @@
 | W1 | Browse Media Library + Title Search on `/Work/<bucket>` | Series list card (paged + sortable + inline profile editor) | `GET /api/WorkBucket/Shows?page=N&pageSize=N&sort=Key:DIR&q=text&filter.Drive=T:` | `Templates/WorkBucket.html` (module script); `ServerPagedDataSource` |
 | W2 | Inspect Transcode + QualityTest queues on `/TranscodeQueue` | Queue table + QT queue table | `GET /api/TranscodeQueue/GetQueue?page=N&pageSize=N&sort=Key:DIR&filter.Mode=Transcode` and `GET /api/QualityTest/Queue?page=N&pageSize=N&sort=Key:DIR` | `Templates/Queue.html` (module script); `ServerPagedDataSource` |
 | W3 | Watch live workers + jobs + scans on `/Activity` | Active Jobs + Active Scans + Workers tables (5s poll -> Table.Refresh()) | `LoadOverview` -> `/api/Activity/Snapshot`, `LoadWorkers` -> `/api/TeamStatus/Workers` | `Templates/Activity.html` (module script); `ClientArrayDataSource.SetRows()` + `Table.Refresh()` |
-| W4 | Review failure cap exceptions on `/FailedJobs` | Failed jobs table (paged + sortable + search + reset action) | `GET /api/FailedJobs?page=N&pageSize=N&sort=Key:DIR&q=text` | `Templates/FailedJobs.html` (module script); `ServerPagedDataSource` |
+| W4 | dropped: failure-cap list folded into `/History` Blocked table (W10) | -- | -- | -- |
 | W5 | Review savings + CPU temperatures on `/Stats` | Savings By Volume table + per-core temperature card grid | `LoadSavingsByVolume` -> `/api/TeamStatus/SavingsByVolume`; CPU poll -> Refresh | `Templates/Status.html` (module script); `ClientArrayDataSource` |
 | W6 | Run operator queries on `/SQLQueries` | Result table (virtualized above 500 rows) | `DisplayResults(rows)` -> `SetRows + Refresh` | `Templates/SQLQueries.html` (module script); `ClientArrayDataSource` + `Virtualizer` |
 | W7 | Run maintenance ops on `/Operations` | DisplayResults + LoadRecentScans + LoadStuckJobs (3 tables on one page) | per-operation fetch -> `SetRows + Refresh` | `Templates/Operations.html` (module script); `ClientArrayDataSource` per table |
 | W8 | Drill into optimization breakdowns on `/Optimization` | renderBreakdownTable (x3) + toggleDetails + Jellyfin analysis + renderFileTable + log-files + GPU devices | each surface owns a `TableRenderer` instance | `Templates/Optimization.html` (module script); `ClientArrayDataSource` |
 | W9 | Compose a clip set on `/ClipBuilder` | Clip table (HTML5 drag-to-reorder) + export history + browse file picker | drag drops mutate `ClientArrayDataSource._Rows`, then `Refresh()` | `Templates/ClipBuilder.html` (module script) |
-| W10 | Review recent transcode outcomes on `/History` | Recent Failures + Recent Transcodes tables | `GET /api/RecentTranscodes` -> one `ClientArrayDataSource` per table | `Templates/History.html` (module script) |
+| W10 | Review blocked files + recent transcode outcomes on `/History` | Blocked (with Reset) + Recent Failures + Recent Transcodes tables | `GET /api/RecentTranscodes` -> one `ClientArrayDataSource` per table | `Templates/History.html` (module script) |
 
 ## Success Criteria
 
@@ -45,7 +45,7 @@ C9. **Server-paged search.** `/api/WorkBucket/Shows` accepts `?q=`, `?sort=Key:D
 
 C10. **Contract test coverage.** `Tests/Static/*.js` exercises every controller invariant. Verifiable: `node --test Tests/Static/*.js` -> 71/71 pass.
 
-C11. **Migration completeness.** All 9 in-scope pages route through `TableRenderer`: `/Work/Transcode`, `/TranscodeQueue`, `/Activity`, `/FailedJobs`, `/Stats`, `/Operations`, `/SQLQueries`, `/Optimization`, `/ClipBuilder`. `/VmafCompare` audited and verified non-tabular (visual button grid -- not the antipattern).
+C11. **Migration completeness.** All 9 in-scope pages route through `TableRenderer`: `/Work/Transcode`, `/TranscodeQueue`, `/Activity`, `/History`, `/Stats`, `/Operations`, `/SQLQueries`, `/Optimization`, `/ClipBuilder`. `/VmafCompare` audited and verified non-tabular (visual button grid -- not the antipattern).
 
 C12. **Feature doc owns the contract.** This file.
 

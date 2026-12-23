@@ -45,3 +45,4 @@ One item per pass. The operator names the pain ("I have to dig for X", "this tab
 | Date | Item | Page |
 |---|---|---|
 | 2026-12-23 | Recent transcodes off Admin -> Operations onto main menu; compact failures-over-successes tables | `/History` |
+| 2026-12-23 | Failed Jobs page folded into History (Blocked section + Reset / Reset all; badge on History) | `/History` |

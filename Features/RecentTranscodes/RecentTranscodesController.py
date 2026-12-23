@@ -29,6 +29,8 @@ def GetRecentTranscodes():
         'Success': True,
         'Message': '',
         'Data': {
+            'Blocked': Repo.GetBlockedFiles(_MAX_LIMIT),
+            'BlockedTotal': Repo.CountBlocked(),
             'Failures': Repo.GetRecentFailures(FailureLimit),
             'Successes': Repo.GetRecentSuccesses(SuccessLimit),
         },

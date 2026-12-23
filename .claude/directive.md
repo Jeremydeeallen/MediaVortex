@@ -1,7 +1,7 @@
 # Current Directive
 
 **Set:** 2026-12-23
-**Status:** Active -- phase: NEEDS_STANDARDS_REVIEW
+**Status:** Active -- phase: IMPLEMENTING
 **Slug:** website-overhaul
 **Replaces:** none (new directive)
 
@@ -13,7 +13,7 @@ The operator can run MediaVortex day to day from the web UI without hunting: eve
 
 Site-wide (hold after every item):
 
-1. The main menu reaches every daily operator view in one click: Queue, Activity, History, Transcode / Remux / Audio buckets, Failed Jobs, Quality Test. Verifiable: `/ui-verify` text assertion on `#navbarNav` from any page.
+1. The main menu reaches every daily operator view in one click: Queue, Activity, History, Transcode / Remux / Audio buckets, Quality Test. Verifiable: `/ui-verify` text assertion on `#navbarNav` from any page.
 2. No two main-menu labels differ only by plural/suffix (no "Transcode" next to "Transcodes"). Verifiable: same `#navbarNav` text read.
 3. A view has exactly one home: when an item moves a view, the old card, its JS, and any endpoint left without callers are removed in the same item. Verifiable: `grep` for the old handler / endpoint names returns only the new home.
 4. Every page an item touches renders tables through the shared TableRenderer and the `.mv-compact` kit, and loads with zero JS console errors. Verifiable: `/ui-verify` run on the page against the live WebService -> `consoleErrors: []`.
@@ -34,6 +34,17 @@ Pain: recent transcodes lived under Admin -> Operations, in two oversized side-b
 - I1.C6. Calibration test-variant encodes never appear.
 - I1.C7. `/Operations` no longer shows recent successes / failures; it links to History instead.
 - I1.C8. The page is read-only (no DB writes on load or click).
+
+### I2 -- One failures page, not two (2026-12-23)
+
+Pain: History and Failed Jobs both sat on the main menu showing failures; the operator needs one.
+
+- I2.C1. The main menu has no `Failed Jobs` item; `/FailedJobs` returns 404.
+- I2.C2. History shows, above Recent Failures, every file blocked by the retry cap (newest failure first): last failure time, worker, failure count, full file location, one-line reason (full text one click away), and for regrab-class failures the remediation text.
+- I2.C3. Each blocked row has a Reset button, and the section has Reset all; a reset writes the `FailureBudgetResets` audit row and the file leaves the blocked list on reload.
+- I2.C4. The History main-menu item carries the red blocked-files count badge (hidden at 0).
+- I2.C5. Operator-facing messages that pointed at `/FailedJobs` now point at History.
+- I2.C6. Code left without callers by the move is deleted: the FailedJobs template, page route, list / attempts / groups / count endpoints, and their repository methods.
 
 ### Next items
 
@@ -93,6 +104,16 @@ WebService/Main.py                                       -- EDIT: register Recen
 Tests/Unit/test_failure_reason.py                        -- CREATE: reason summarizer tests (I1)
 Tests/Contract/failloud_baseline.json                    -- EDIT: ratchet SQLQueriesController 10 -> 9 (I1)
 .claude/skills/mediavortex-ui-clean/SKILL.md             -- CREATE: UI preferences + kit + per-item procedure
+Templates/FailedJobs.html                                -- DELETE: page folded into History (I2)
+Features/FailureAccounting/FailedJobsController.py       -- EDIT: drop page / list / attempts / groups / count routes (I2)
+Features/FailureAccounting/Repositories/FailedJobsRepository.py -- EDIT: GetCappedJobs carries StorageRootId; drop grouped + attempt-history (I2)
+Features/FailureAccounting/Models/FailedJobRow.py        -- EDIT: StorageRootId field (I2)
+Features/RecentTranscodes/RecentTranscodesRepository.py  -- EDIT: GetBlockedFiles display-ready (I2)
+Features/RecentTranscodes/RecentTranscodesController.py  -- EDIT: Blocked + BlockedTotal in /api/RecentTranscodes (I2)
+Templates/History.html                                   -- EDIT: Blocked section + Reset / Reset all (I2)
+Templates/Base.html                                      -- EDIT: drop Failed Jobs item; badge on History (I2)
+Features/TranscodeQueue/QueueManagementBusinessService.py -- EDIT: messages point at History (I2)
+Features/FailureAccounting/failure-accounting.feature.md / .flow.md, Features/SharedTable/shared-table-renderer.feature.md, Features/FailureTracking/failure-tracking.feature.md -- EDIT: surface moved to /History (I2)
 ```
 
 ### Promotions
@@ -106,6 +127,7 @@ Tests/Contract/failloud_baseline.json                    -- EDIT: ratchet SQLQue
 ### Verification
 
 - **Criterion 1-4 / I1.C1-C8:** `<evidence at VERIFYING>`
+- **I2 (2026-12-23, I9 scratch Flask on :5055 with RecentTranscodes + FailedJobs + Activity blueprints, live DB):** `GET /FailedJobs` 404, `GET /api/FailedJobs` 404 (I2.C1, C6); `/api/RecentTranscodes` returns `Blocked: []`, `BlockedTotal: 0` (0 capped files live); `/ui-verify` on `/History` -> ok, no console errors, nav text `Queue Activity History Transcode Remux Audio Quality Test Admin`, Blocked section shows "None.", Reset all + nav badge hidden at 0 (I2.C1, C4). `_ShapeBlocked` on an in-memory Terminal row -> canonical `T:\...` path, one-line reason, remediation (I2.C2). Reset round-trip: `TestFailureAccounting` repository + bulk-reset tests 4/4 (I2.C3); a live synthetic capped row was refused by the session permission classifier -- browser Reset click on a real blocked row still unexercised. Farm WebService needs `py deploy/release.py` to show it.
 
 ### Decisions Made
 

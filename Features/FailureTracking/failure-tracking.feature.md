@@ -4,7 +4,7 @@
 
 ## What It Does
 
-Exposes a read-only API for recent service failures across Transcode and Quality services. Pure consumer of `Logs` + `TranscodeAttempts` tables; no writes. Surfaced via small widgets on /Status / /Activity for operator at-a-glance visibility. Distinct from FailureAccounting which enforces per-MediaFile failure budgets at /FailedJobs.
+Exposes a read-only API for recent service failures across Transcode and Quality services. Pure consumer of `Logs` + `TranscodeAttempts` tables; no writes. Surfaced via small widgets on /Status / /Activity for operator at-a-glance visibility. Distinct from FailureAccounting which enforces per-MediaFile failure budgets (blocked files listed on /History).
 
 ## Workflows
 

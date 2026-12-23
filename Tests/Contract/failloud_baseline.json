@@ -39,7 +39,7 @@
     "Features/ClipBuilder/ClipBuilderController.py": 13,
     "Features/ContainerFormat/ContainerFormatController.py": 1,
     "Features/ContentClassifier/ContentClassifierService.py": 2,
-    "Features/FailureAccounting/FailedJobsController.py": 7,
+    "Features/FailureAccounting/FailedJobsController.py": 4,
     "Features/FailureAccounting/Repositories/FailedJobsRepository.py": 1,
     "Features/FailureTracking/FailureTrackingController.py": 3,
     "Features/FileReplacement/FileReplacementBusinessService.py": 8,

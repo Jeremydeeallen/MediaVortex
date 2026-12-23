@@ -37,11 +37,14 @@
                         <span class="badge rounded-pill bg-success d-none" id="NavActiveJobsCount"
                               style="position: absolute; top: 2px; right: -6px; font-size: 0.65em; padding: 3px 6px; pointer-events: none;"></span>
                     </li>
-                    <li class="nav-item">
+                    <li class="nav-item" style="position: relative;">
                         <a class="nav-link {% if request.endpoint == 'RecentTranscodes.RecentTranscodesPage' %}active{% endif %}" href="/History" data-bs-toggle="tooltip" data-bs-placement="bottom"
                            title="Recent transcode results and failures">
                             <i class="fas fa-history"></i> History
                         </a>
+                        <span class="badge rounded-pill bg-danger d-none" id="NavBlockedCount"
+                              style="position: absolute; top: 2px; right: -6px; font-size: 0.65em; padding: 3px 6px; pointer-events: none;"
+                              title="Files blocked by the retry cap"></span>
                     </li>
                     <li class="nav-item" style="position: relative;">
                         <a class="nav-link {% if request.endpoint == 'work_bucket.render_page' and request.view_args and request.view_args.get('url_key') == 'Transcode' %}active{% endif %}" href="/Work/Transcode" data-bs-toggle="tooltip" data-bs-placement="bottom"
@@ -69,14 +72,6 @@
                         <span class="badge rounded-pill bg-warning d-none" id="NavAudioCount"
                               style="position: absolute; top: 2px; right: -6px; font-size: 0.65em; padding: 3px 6px; pointer-events: none;"
                               title="Files needing AudioFix WorkBucket"></span>
-                    </li>
-                    <li class="nav-item" style="position: relative;">
-                        <a class="nav-link {% if request.endpoint and 'FailedJobs' in request.endpoint %}active{% endif %}" href="/FailedJobs">
-                            <i class="fas fa-exclamation-triangle"></i> Failed Jobs
-                        </a>
-                        <span class="badge rounded-pill bg-danger d-none" id="NavFailedJobsCount"
-                              style="position: absolute; top: 2px; right: -6px; font-size: 0.65em; padding: 3px 6px; pointer-events: none;"
-                              title="Files at or above the FailureBudgetConfig cap"></span>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'QualityTest.VmafComparePage' %}active{% endif %}" href="/VmafCompare">
@@ -218,7 +213,7 @@
                 };
                 setBadge('NavQueueCount', data.QueueCount);
                 setBadge('NavActiveJobsCount', data.ActiveJobsCount);
-                setBadge('NavFailedJobsCount', data.FailedJobsCount);
+                setBadge('NavBlockedCount', data.FailedJobsCount);
                 setBadge('NavTranscodeCount', data.Transcode);
                 setBadge('NavRemuxCount', data.Remux);
                 setBadge('NavAudioCount', data.AudioFix);

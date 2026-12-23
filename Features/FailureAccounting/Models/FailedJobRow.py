@@ -7,7 +7,7 @@ from typing import Optional
 @dataclass(frozen=True)
 # directive: failure-accounting | # see failure-accounting.C7
 class FailedJobRow:
-    """One row on the /FailedJobs surface -- enough for sort + display without joining at render time."""
+    """One capped MediaFile on the History blocked list -- enough for display without joining at render time."""
     MediaFileId: int
     FileName: str
     FilePath: str
@@ -24,3 +24,5 @@ class FailedJobRow:
     FailureClass: Optional[str] = field(default=None)
     Terminal: bool = field(default=False)
     Remediation: Optional[str] = field(default=None)
+    # directive: website-overhaul -- I2 canonical path display on History
+    StorageRootId: Optional[int] = field(default=None)

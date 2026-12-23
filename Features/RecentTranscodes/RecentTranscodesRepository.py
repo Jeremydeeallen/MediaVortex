@@ -3,6 +3,7 @@ from typing import Any, Dict, List
 from Core.Database.DatabaseService import DatabaseService
 from Core.Path.Path import Path
 from Core.Path.PathStorageRoots import GetPrefixMap
+from Features.FailureAccounting.Repositories.FailedJobsRepository import FailedJobsRepository
 from Features.RecentTranscodes.FailureReason import SummarizeFailure
 
 
@@ -37,7 +38,35 @@ class RecentTranscodesRepository:
         Rows = self.Db.ExecuteQuery(_SELECT, (False, int(Limit)))
         return [self._Shape(R, Prefixes) for R in Rows]
 
-    # see recent-transcodes.S1
+    # directive: website-overhaul | # see recent-transcodes.S1
+    def GetBlockedFiles(self, Limit: int) -> List[Dict[str, Any]]:
+        Prefixes = GetPrefixMap()
+        Rows = FailedJobsRepository(self.Db).GetCappedJobs(Limit=int(Limit))
+        return [self._ShapeBlocked(R, Prefixes) for R in Rows]
+
+    # directive: website-overhaul | # see recent-transcodes.S1
+    def CountBlocked(self) -> int:
+        return FailedJobsRepository(self.Db).CountCapped()
+
+    # directive: website-overhaul | # see recent-transcodes.S1
+    def _ShapeBlocked(self, Row, Prefixes) -> Dict[str, Any]:
+        Message = Row.LastErrorMessage
+        File = Row.FilePath
+        if Row.StorageRootId is not None:
+            File = Path(Row.StorageRootId, Row.FilePath).CanonicalDisplay(Prefixes)
+        return {
+            'MediaFileId': Row.MediaFileId,
+            'FinishedAt': Row.LastAttemptDate,
+            'WorkerName': Row.LastWorkerName,
+            'FailureCount': Row.FailureCount,
+            'File': File,
+            'FailureClass': Row.FailureClass,
+            'Remediation': Row.Remediation if Row.Terminal else None,
+            'Reason': SummarizeFailure(Message) if Message is not None else '',
+            'ErrorMessage': Message,
+        }
+
+    # directive: website-overhaul | # see recent-transcodes.S1
     def _Shape(self, Row, Prefixes) -> Dict[str, Any]:
         Message = Row['ErrorMessage']
         OldFile = ''

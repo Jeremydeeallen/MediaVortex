@@ -25,7 +25,7 @@ class _FailedJobsSearchFilter:
 
 # directive: failure-accounting | # see failure-accounting.C7
 class FailedJobsRepository(BaseRepository):
-    """SOT for the /FailedJobs surface. Reads capped jobs + writes the operator-Reset audit row."""
+    """SOT for capped jobs (History blocked list + nav badge) and the operator-Reset audit row."""
 
     # directive: failure-accounting | # see failure-accounting.C7
     def GetCappedJobs(self, Limit: int = 100, Offset: int = 0, Search: Optional[str] = None, SortBy: str = 'LastAttemptDate', SortDir: str = 'DESC') -> List[FailedJobRow]:
@@ -69,7 +69,7 @@ class FailedJobsRepository(BaseRepository):
             "SELECT mf.Id AS MediaFileId, mf.FileName, COALESCE(mf.RelativePath, '') AS FilePath, "
             "       r.fail_count, r.last_error, r.last_attempt, r.first_attempt, r.last_completed, "
             "       mf.AssignedProfile, r.last_worker, "
-            "       mf.SizeMB, mf.LastFailureResetAt, "
+            "       mf.SizeMB, mf.LastFailureResetAt, mf.StorageRootId, "
             "       r.last_failure_class, fc.Terminal, fc.Remediation "
             "  FROM ranked r "
             "  JOIN MediaFiles mf ON mf.Id = r.MediaFileId "
@@ -103,6 +103,7 @@ class FailedJobsRepository(BaseRepository):
                 FailureClass=R.get('last_failure_class'),
                 Terminal=bool(R.get('Terminal')) if R.get('Terminal') is not None else False,
                 Remediation=R.get('Remediation'),
+                StorageRootId=R.get('StorageRootId'),
             )
             for R in Rows
         ]
@@ -162,7 +163,7 @@ class FailedJobsRepository(BaseRepository):
             "FailedJobsRepository", "ResetFailureBudget"
         )
 
-    # directive: transcode-flow-canonical -- bulk reset for the FailedJobs page (98-item one-at-a-time was unworkable)
+    # directive: transcode-flow-canonical -- bulk reset for History "Reset all" (98-item one-at-a-time was unworkable)
     def ResetFailureBudgetBulk(self, MediaFileIds: list, OperatorName: str) -> int:
         """Bulk reset: one INSERT for audit rows + one UPDATE bumping LastFailureResetAt. Returns rows-updated count."""
         if not MediaFileIds:
@@ -194,46 +195,6 @@ class FailedJobsRepository(BaseRepository):
             "FailedJobsRepository", "ResetFailureBudgetBulk",
         )
         return Affected
-
-    # directive: transcode-flow-canonical -- series-level grouping for FailedJobs; folder root == top-level path segment
-    def GetCappedJobsGrouped(self) -> list:
-        """Group capped jobs by top-level folder (RelativePath first segment). One row per group with count."""
-        Rows = self.ExecuteQuery(
-            "WITH capped AS ("
-            "  SELECT mf.Id, mf.RelativePath FROM MediaFiles mf "
-            "  WHERE (SELECT COUNT(*) FROM TranscodeAttempts ta "
-            "         WHERE ta.MediaFileId = mf.Id AND ta.Success = FALSE "
-            "         AND ta.AttemptDate > GREATEST("
-            "           COALESCE((SELECT MAX(AttemptDate) FROM TranscodeAttempts WHERE MediaFileId = mf.Id AND Success = TRUE), 'epoch'::timestamp), "
-            "           COALESCE(mf.LastFailureResetAt, 'epoch'::timestamp)"
-            "         )) >= (SELECT MaxEncodeFailures FROM FailureBudgetConfig WHERE Id = 1)"
-            ") "
-            "SELECT SPLIT_PART(RelativePath, '/', 1) AS SeriesGroup, "
-            "       COUNT(*) AS FailedCount, "
-            "       ARRAY_AGG(Id ORDER BY Id) AS MediaFileIds "
-            "FROM capped "
-            "WHERE RelativePath IS NOT NULL "
-            "GROUP BY SPLIT_PART(RelativePath, '/', 1) "
-            "ORDER BY FailedCount DESC, SeriesGroup ASC"
-        )
-        return [
-            {
-                'SeriesGroup': R['SeriesGroup'] if 'SeriesGroup' in R else R.get('seriesgroup'),
-                'FailedCount': int(R['FailedCount'] if 'FailedCount' in R else R.get('failedcount')),
-                'MediaFileIds': list(R['MediaFileIds'] if 'MediaFileIds' in R else R.get('mediafileids')),
-            }
-            for R in (Rows or [])
-        ]
-
-    # directive: failure-accounting | # see failure-accounting.C7
-    def GetAttemptHistory(self, MediaFileId: int) -> list:
-        """Full TranscodeAttempts history for a MediaFile for the surface modal."""
-        return self.ExecuteQuery(
-            "SELECT Id, AttemptDate, Success, ProfileName, WorkerName, ErrorMessage, "
-            "VMAF, TranscodeDurationSeconds, OldSizeBytes, NewSizeBytes "
-            "FROM TranscodeAttempts WHERE MediaFileId = %s ORDER BY AttemptDate DESC LIMIT 100",
-            (int(MediaFileId),),
-        )
 
     # directive: table-renderer-service | # see shared-table-renderer.S9
     FailedJobsSortWhitelist = {

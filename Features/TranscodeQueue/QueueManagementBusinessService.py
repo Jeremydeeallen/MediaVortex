@@ -1750,12 +1750,12 @@ class QueueManagementBusinessService:
                 LoggingService.LogWarning(errorMsg, "QueueManagementBusinessService", "AddJobToQueue")
                 return {"Success": False, "ErrorMessage": errorMsg}
 
-            # directive: bug-0095-failure-classification | # see failure-accounting.C11 -- Terminal class blocks even ForceAdd; applies to ALL modes (Transcode/Remux/AudioFix/SubtitleFix) because source-unrecoverable is mode-agnostic; operator must Reset via /FailedJobs after remediating (regrab source, fix pipeline etc)
+            # directive: bug-0095-failure-classification | # see failure-accounting.C11 -- Terminal class blocks even ForceAdd; applies to ALL modes (Transcode/Remux/AudioFix/SubtitleFix) because source-unrecoverable is mode-agnostic; operator must Reset on History after remediating (regrab source, fix pipeline etc)
             from Core.Database.TerminalFailurePredicate import IsMediaFileTerminalBlocked, GetTerminalRemediation
             if IsMediaFileTerminalBlocked(mediaFile.Id):
                 _TR = GetTerminalRemediation(mediaFile.Id)
                 _TClass, _TRemediation = _TR if _TR else (None, None)
-                errorMsg = f"Cannot add {mediaFile.FileName} to queue: Terminal failure class '{_TClass}' -- {_TRemediation}. Reset via /FailedJobs after remediation."
+                errorMsg = f"Cannot add {mediaFile.FileName} to queue: Terminal failure class '{_TClass}' -- {_TRemediation}. Reset it on the History page after remediation."
                 LoggingService.LogInfo(errorMsg, "QueueManagementBusinessService", "AddJobToQueue")
                 return {
                     "Success": False,
@@ -1786,7 +1786,7 @@ class QueueManagementBusinessService:
                         FailedJobsRepository().ResetFailureBudget(mediaFile.Id, 'ForceAdd')
                         LoggingService.LogInfo(f"ForceAdd auto-reset failure budget for {mediaFile.FileName} (MediaFileId={mediaFile.Id})", "QueueManagementBusinessService", "AddJobToQueue")
                     else:
-                        errorMsg = f"Cannot add {mediaFile.FileName} to queue: failure budget exhausted. Reset via /FailedJobs."
+                        errorMsg = f"Cannot add {mediaFile.FileName} to queue: failure budget exhausted. Reset it on the History page."
                         LoggingService.LogInfo(errorMsg, "QueueManagementBusinessService", "AddJobToQueue")
                         return {"Success": False, "ErrorMessage": errorMsg, "CanOverride": True, "FailureCapReached": True}
 
