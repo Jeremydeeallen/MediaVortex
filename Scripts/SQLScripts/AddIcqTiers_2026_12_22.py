@@ -54,6 +54,19 @@ def EnsureThresholds(Db, ProfileId, Tier, IcqQ):
             )
 
 
+# see policy.C10 -- every tier needs a ladder cell per class x source resolution x frame-rate class or dispositions fail; constant-quality tiers carry no VMAF ceiling
+def EnsureLadderCells(Db, Tier, IcqQ):
+    for ContentClass in ('live_action', 'animation'):
+        for FrameRateClass in ('standard', 'high'):
+            for Resolution, Kbps in LADDER_KBPS.items():
+                Db.ExecuteNonQuery(
+                    "INSERT INTO LadderCells (QualityTier, ContentClass, SourceResolution, FrameRateClass, TargetResolution, TargetKbps, IcqQ, VmafMax) "
+                    "SELECT %s, %s, %s, %s, %s, %s, %s, NULL "
+                    "WHERE NOT EXISTS (SELECT 1 FROM LadderCells WHERE QualityTier = %s AND ContentClass = %s AND SourceResolution = %s AND FrameRateClass = %s)",
+                    (Tier, ContentClass, Resolution, FrameRateClass, Resolution, Kbps, IcqQ, Tier, ContentClass, Resolution, FrameRateClass),
+                )
+
+
 # see policy.C6 -- calibrated 2026-12-08 (QSV preset 1 ICQ30 p010) and 2026-12-11 (NVENC p4 hq cq45 highbitdepth rc-lookahead 16)
 def EnsureEncoderRows(Db, Tier, QsvQ, NvencQ, SvtCrf):
     Rows = (
@@ -78,9 +91,11 @@ def Main():
     for Tier, Name, Label, QsvQ, NvencQ, SvtCrf in TIERS:
         ProfileId = EnsureProfile(Db, Tier, Name, Label)
         EnsureThresholds(Db, ProfileId, Tier, QsvQ)
+        EnsureLadderCells(Db, Tier, QsvQ)
         EnsureEncoderRows(Db, Tier, QsvQ, NvencQ, SvtCrf)
         print(f"tier {Tier}: profile {ProfileId} ({Name}) ready")
     print("EncoderSettings rows:", Db.ExecuteScalar("SELECT COUNT(*) FROM EncoderSettings"))
+    print("LadderCells rows:", Db.ExecuteScalar("SELECT COUNT(*) FROM LadderCells"))
 
 
 if __name__ == '__main__':

@@ -16,21 +16,21 @@ class PostTranscodeDispositionDecider:
         if not Success:
             return Disposition(Action='Reject', Reason='TranscodeFailed')
 
+        # see transcode.ST7 -- a re-encode under its row's MinBitrateKbps is re-run one tier up whether or not VMAF runs; copied video is never floored
+        MinBitrateKbps = GateConfig.get('MinBitrateKbps')
+        if MinBitrateKbps is not None and Attempt.get('VideoSlotStrategy') == 'Reencode':
+            OutputVideoKbps = self._ParseFloat(Attempt.get('OutputVideoKbps'))
+            if OutputVideoKbps is None:
+                raise ValueError("MinBitrateKbps is set on the encode row but the attempt has no OutputVideoKbps")
+            if OutputVideoKbps < float(MinBitrateKbps):
+                return Disposition(Action='Requeue', Reason='BitrateBelowFloor')
+
         # C16 restore: global QualityTestEnabled=False short-circuits to Replace regardless of per-attempt flag
         if not self._QualityTestGloballyEnabled(GateConfig):
             return Disposition(Action='Replace', Reason='QualityTestingGloballyDisabled')
 
         if not bool(Attempt.get('QualityTestRequired')):
             return Disposition(Action='Replace', Reason='QualityTestNotRequired')
-
-        # see transcode.ST7 -- an encode under its row's MinBitrateKbps is re-run one tier up before any VMAF is spent
-        MinBitrateKbps = GateConfig.get('MinBitrateKbps')
-        if MinBitrateKbps is not None:
-            OutputVideoKbps = self._ParseFloat(Attempt.get('OutputVideoKbps'))
-            if OutputVideoKbps is None:
-                raise ValueError("MinBitrateKbps is set on the encode row but the attempt has no OutputVideoKbps")
-            if OutputVideoKbps < float(MinBitrateKbps):
-                return Disposition(Action='Requeue', Reason='BitrateBelowFloor')
 
         VmafScore = self._ParseFloat(Attempt.get('VmafScore'))
         if VmafScore is not None:

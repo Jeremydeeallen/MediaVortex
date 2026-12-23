@@ -17,7 +17,7 @@ def _Gate(**Over):
 
 
 def _Attempt(**Over):
-    A = {'Success': True, 'OldSize': 10 ** 9, 'NewSize': 10 ** 8, 'QualityTestRequired': True, 'VmafScore': None, 'OutputVideoKbps': None}
+    A = {'Success': True, 'OldSize': 10 ** 9, 'NewSize': 10 ** 8, 'QualityTestRequired': True, 'VmafScore': None, 'OutputVideoKbps': None, 'VideoSlotStrategy': 'Reencode'}
     A.update(Over)
     return A
 
@@ -48,8 +48,20 @@ class TestBitrateFloorDecider(unittest.TestCase):
         R = PostTranscodeDispositionDecider().Decide(_Attempt(Success=False, OutputVideoKbps=100.0), _Gate(MinBitrateKbps=3000))
         self.assertEqual((R.Action, R.Reason), ('Reject', 'TranscodeFailed'))
 
-    def test_quality_test_not_required_beats_floor(self):
+    def test_floor_applies_when_quality_test_not_required(self):
         R = PostTranscodeDispositionDecider().Decide(_Attempt(QualityTestRequired=False, OutputVideoKbps=100.0), _Gate(MinBitrateKbps=3000))
+        self.assertEqual((R.Action, R.Reason), ('Requeue', 'BitrateBelowFloor'))
+
+    def test_floor_applies_when_quality_testing_globally_off(self):
+        R = PostTranscodeDispositionDecider().Decide(_Attempt(OutputVideoKbps=100.0), _Gate(MinBitrateKbps=3000, QualityTestEnabled=False))
+        self.assertEqual((R.Action, R.Reason), ('Requeue', 'BitrateBelowFloor'))
+
+    def test_quality_test_not_required_above_floor_replaces(self):
+        R = PostTranscodeDispositionDecider().Decide(_Attempt(QualityTestRequired=False, OutputVideoKbps=7400.0), _Gate(MinBitrateKbps=3000))
+        self.assertEqual((R.Action, R.Reason), ('Replace', 'QualityTestNotRequired'))
+
+    def test_copied_video_is_never_floored(self):
+        R = PostTranscodeDispositionDecider().Decide(_Attempt(QualityTestRequired=False, VideoSlotStrategy='Copy', OutputVideoKbps=100.0), _Gate(MinBitrateKbps=3000))
         self.assertEqual((R.Action, R.Reason), ('Replace', 'QualityTestNotRequired'))
 
 
