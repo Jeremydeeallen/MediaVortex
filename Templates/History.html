@@ -1,0 +1,215 @@
+{% extends "Base.html" %}
+
+{% block title %}History - MediaVortex{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mv-compact">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0"><i class="fas fa-history"></i> Transcode History</h5>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="TranscodesRefresh">
+            <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+    </div>
+
+    <div id="TranscodesError" class="alert alert-danger py-2 small d-none"></div>
+
+    <section class="mb-4">
+        <h6 class="mv-section-title text-danger">
+            <i class="fas fa-times-circle"></i> Recent Failures <span class="badge bg-danger ms-1" id="FailuresCount">0</span>
+        </h6>
+        <div id="FailuresTableMount"><div class="text-muted small">Loading...</div></div>
+    </section>
+
+    <section>
+        <h6 class="mv-section-title text-success">
+            <i class="fas fa-check-circle"></i> Recent Transcodes <span class="badge bg-success ms-1" id="SuccessesCount">0</span>
+        </h6>
+        <div id="SuccessesTableMount"><div class="text-muted small">Loading...</div></div>
+    </section>
+</div>
+
+<div class="modal fade" id="FailureDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0" id="FailureDetailTitle">Full error</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <pre class="small mb-0" style="white-space: pre-wrap; word-break: break-all;" id="FailureDetailBody"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module">
+import { TableRenderer } from "/static/js/TableRenderer/TableRenderer.js";
+import { TableRendererConfig } from "/static/js/TableRenderer/TableRendererConfig.js";
+import { EventBus } from "/static/js/TableRenderer/EventBus.js";
+import { ClientArrayDataSource } from "/static/js/TableRenderer/DataSources/ClientArrayDataSource.js";
+import { SortController } from "/static/js/TableRenderer/SortController.js";
+import { ColumnDefinition } from "/static/js/TableRenderer/ColumnDefinition.js";
+import { ICellRenderer } from "/static/js/TableRenderer/Interfaces/ICellRenderer.js";
+
+// see recent-transcodes.S3
+const El = (Tag, Cls, Text) => {
+    const E = document.createElement(Tag);
+    if (Cls) E.className = Cls;
+    if (Text != null) E.textContent = Text;
+    return E;
+};
+
+// see recent-transcodes.S3
+const FormatBytes = (B) => {
+    if (B == null) return '—';
+    const Units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let V = Number(B), I = 0;
+    while (V >= 1024 && I < Units.length - 1) { V /= 1024; I += 1; }
+    return V.toFixed(V >= 100 || I === 0 ? 0 : 2) + ' ' + Units[I];
+};
+
+// see recent-transcodes.S3
+const Humanize = (S) => S ? String(S).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ') : '';
+
+// see recent-transcodes.S3
+class _WhenRenderer extends ICellRenderer {
+    Render(_V, Row) {
+        const Span = El('span', 'mv-nowrap', window.formatTime(Row.FinishedAt, 'short'));
+        Span.title = window.formatTime(Row.FinishedAt, 'full');
+        return Span;
+    }
+}
+
+// see recent-transcodes.S3
+class _PathRenderer extends ICellRenderer {
+    constructor(Opts) { super(); this._Field = Opts?.Field; }
+    Render(_V, Row) {
+        const P = Row[this._Field];
+        if (!P) return El('span', 'text-muted', '—');
+        return El('span', 'mv-path', P);
+    }
+}
+
+// see recent-transcodes.S3
+class _OutcomeRenderer extends ICellRenderer {
+    Render(_V, Row) {
+        const Wrap = El('span', 'mv-nowrap');
+        let Label = 'Pending', Cls = 'bg-info text-dark';
+        if (Row.FileReplaced) { Label = 'Replaced'; Cls = 'bg-success'; }
+        else if (Row.Disposition === 'Requeue') { Label = 'Requeued'; Cls = 'bg-warning text-dark'; }
+        else if (Row.Disposition === 'Reject') { Label = 'Rejected'; Cls = 'bg-secondary'; }
+        else if (Row.Disposition) { Label = Row.Disposition; Cls = 'bg-secondary'; }
+        Wrap.appendChild(El('span', 'badge ' + Cls, Label));
+        if (Row.DispositionReason) Wrap.appendChild(El('div', 'text-muted small', Humanize(Row.DispositionReason)));
+        return Wrap;
+    }
+}
+
+// see recent-transcodes.S3
+class _SizeRenderer extends ICellRenderer {
+    Render(_V, Row) {
+        const Wrap = El('span', 'mv-nowrap', FormatBytes(Row.OldSizeBytes) + ' → ' + FormatBytes(Row.NewSizeBytes));
+        if (Row.SizeReductionPercent != null) {
+            Wrap.appendChild(El('div', 'text-muted small', '−' + Number(Row.SizeReductionPercent).toFixed(1) + '%'));
+        }
+        return Wrap;
+    }
+}
+
+// see recent-transcodes.S3
+class _VmafRenderer extends ICellRenderer {
+    Render(_V, Row) {
+        if (Row.VMAF == null) return El('span', 'text-muted', '—');
+        const V = Number(Row.VMAF);
+        return El('span', 'fw-semibold text-' + (V >= 93 ? 'success' : V >= 88 ? 'primary' : 'warning'), V.toFixed(1));
+    }
+}
+
+// see recent-transcodes.S3
+class _WhyRenderer extends ICellRenderer {
+    Render(_V, Row) {
+        const Wrap = El('span');
+        if (Row.FailureClass && Row.FailureClass !== 'unclassified') {
+            Wrap.appendChild(El('span', 'badge bg-danger-subtle text-danger-emphasis me-1', Humanize(Row.FailureClass)));
+        }
+        const Why = El('span', 'mv-why', Row.Reason || '(no error recorded)');
+        Why.title = 'Click for the full error';
+        Why.addEventListener('click', () => {
+            document.getElementById('FailureDetailTitle').textContent = 'Attempt ' + Row.Id + ' — full error';
+            document.getElementById('FailureDetailBody').textContent = Row.ErrorMessage || '(no error recorded)';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('FailureDetailModal')).show();
+        });
+        Wrap.appendChild(Why);
+        return Wrap;
+    }
+}
+
+// see recent-transcodes.S3
+const _Tables = {};
+const _RenderTable = (Key, MountId, Rows, Cols) => {
+    const Mount = document.getElementById(MountId);
+    if (_Tables[Key]) { _Tables[Key].Destroy(); delete _Tables[Key]; }
+    Mount.innerHTML = '';
+    if (!Rows.length) { Mount.appendChild(El('div', 'text-muted small', 'None.')); return; }
+    const Cfg = new TableRendererConfig({ DefaultPageSize: 200 });
+    const Bus = new EventBus();
+    const Src = new ClientArrayDataSource(Rows);
+    const T = new TableRenderer({
+        Container: Mount, DataSource: Src, Columns: Cols, Config: Cfg, Bus,
+        Capabilities: { Sortable: true }, SortController: new SortController(Src, Bus, Cfg)
+    });
+    T._CellRegistry.Register('TxWhen', _WhenRenderer);
+    T._CellRegistry.Register('TxPath', _PathRenderer);
+    T._CellRegistry.Register('TxOutcome', _OutcomeRenderer);
+    T._CellRegistry.Register('TxSize', _SizeRenderer);
+    T._CellRegistry.Register('TxVmaf', _VmafRenderer);
+    T._CellRegistry.Register('TxWhy', _WhyRenderer);
+    T.Render();
+    _Tables[Key] = T;
+};
+
+// see recent-transcodes.S3
+const _FailureColumns = () => [
+    new ColumnDefinition({ Key: 'FinishedAt', Header: 'When', Sortable: true, CellRendererName: 'TxWhen', Width: '95px' }),
+    new ColumnDefinition({ Key: 'WorkerName', Header: 'Worker', Sortable: true, CellClass: 'mv-nowrap', Width: '110px' }),
+    new ColumnDefinition({ Key: 'ProcessingMode', Header: 'Mode', Sortable: true, Width: '75px' }),
+    new ColumnDefinition({ Key: 'OldFile', Header: 'File', Sortable: true, CellRendererName: 'TxPath', CellRendererOptions: { Field: 'OldFile' }, Width: '40%' }),
+    new ColumnDefinition({ Key: 'Reason', Header: 'Why it failed', CellRendererName: 'TxWhy' })
+];
+
+// see recent-transcodes.S3
+const _SuccessColumns = () => [
+    new ColumnDefinition({ Key: 'FinishedAt', Header: 'When', Sortable: true, CellRendererName: 'TxWhen', Width: '95px' }),
+    new ColumnDefinition({ Key: 'WorkerName', Header: 'Worker', Sortable: true, CellClass: 'mv-nowrap', Width: '110px' }),
+    new ColumnDefinition({ Key: 'ProcessingMode', Header: 'Mode', Sortable: true, Width: '75px' }),
+    new ColumnDefinition({ Key: 'Disposition', Header: 'Outcome', Sortable: true, CellRendererName: 'TxOutcome', Width: '110px' }),
+    new ColumnDefinition({ Key: 'OldFile', Header: 'Old file', Sortable: true, CellRendererName: 'TxPath', CellRendererOptions: { Field: 'OldFile' } }),
+    new ColumnDefinition({ Key: 'NewFile', Header: 'New file', Sortable: true, CellRendererName: 'TxPath', CellRendererOptions: { Field: 'NewFile' } }),
+    new ColumnDefinition({ Key: 'NewSizeBytes', Header: 'Size before → after', Sortable: true, CellRendererName: 'TxSize', Width: '170px' }),
+    new ColumnDefinition({ Key: 'VMAF', Header: 'VMAF', Sortable: true, CellRendererName: 'TxVmaf', Align: 'right', Width: '60px' })
+];
+
+// see recent-transcodes.W1
+const LoadTranscodes = async () => {
+    const ErrorBox = document.getElementById('TranscodesError');
+    try {
+        const Resp = await fetch('/api/RecentTranscodes?successLimit=25&failureLimit=10');
+        const Body = await Resp.json();
+        if (!Body.Success) throw new Error(Body.Message);
+        ErrorBox.classList.add('d-none');
+        document.getElementById('FailuresCount').textContent = Body.Data.Failures.length;
+        document.getElementById('SuccessesCount').textContent = Body.Data.Successes.length;
+        _RenderTable('Failures', 'FailuresTableMount', Body.Data.Failures, _FailureColumns());
+        _RenderTable('Successes', 'SuccessesTableMount', Body.Data.Successes, _SuccessColumns());
+    } catch (E) {
+        ErrorBox.textContent = 'Could not load transcodes: ' + E.message;
+        ErrorBox.classList.remove('d-none');
+    }
+};
+
+document.getElementById('TranscodesRefresh').addEventListener('click', LoadTranscodes);
+LoadTranscodes();
+</script>
+{% endblock %}

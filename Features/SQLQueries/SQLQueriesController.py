@@ -468,66 +468,6 @@ def GetMediaFileComparison():
         LoggingService.LogException(error_msg, e, "SQLQueriesController", "GetMediaFileComparison")
         return jsonify({"Success": False, "ErrorMessage": error_msg}), 500
 
-@SQLQueriesBlueprint.route('/GetRecentSuccesses', methods=['GET'])
-def GetRecentSuccesses():
-    """Get recent successful transcodes."""
-    try:
-        LoggingService.LogFunctionEntry("GetRecentSuccesses", "SQLQueriesController")
-
-        Limit = int(request.args.get('limit', 15))
-
-        # directive: path-schema-migration | # see path.S8
-        from Core.Path.Path import Path as _PathSQ2, PathError as _PESQ2
-        from Core.Path.PathStorageRoots import GetPrefixMap as _GPMSQ2
-        _PmSQ2 = _GPMSQ2()
-        def _SynthSQ2(Sid, Rel):
-            if Sid is None:
-                return ''
-            try:
-                return _PathSQ2(Sid, Rel or '').CanonicalDisplay(_PmSQ2)
-            except _PESQ2:
-                return ''
-        query = (
-            "SELECT ta.StorageRootId AS TaStorageRootId, ta.RelativePath AS TaRelativePath, "
-            "ta.ProfileName, ta.SizeReductionPercent, "
-            "ta.TranscodeDurationSeconds, ta.AttemptDate, ta.NewSizeBytes, ta.OldSizeBytes, "
-            "ta.VMAF "
-            "FROM TranscodeAttempts ta "
-            "WHERE ta.Success = TRUE AND ta.FileReplaced = TRUE "
-            "ORDER BY ta.AttemptDate DESC "
-            "LIMIT %s"
-        )
-
-        results = SharedDatabaseManager.DatabaseService.ExecuteQuery(query, [Limit])
-
-        import ntpath as _ntpathSQ2
-        if results:
-            rows = []
-            for row in results:
-                _D = dict(row)
-                _Sid = _D.get('TaStorageRootId') if 'TaStorageRootId' in _D else _D.get('tastoragerootid')
-                _Rel = _D.get('TaRelativePath') if 'TaRelativePath' in _D else _D.get('tarelativepath')
-                _Display = _SynthSQ2(_Sid, _Rel)
-                _D['FilePath'] = _Display
-                _D['FileName'] = _ntpathSQ2.basename(_Display) if _Display else ''
-                _D['Directory'] = _ntpathSQ2.dirname(_Display) if _Display else ''
-                rows.append(_D)
-        else:
-            rows = []
-
-        LoggingService.LogInfo(f"Retrieved {len(rows)} recent successful transcodes", "SQLQueriesController", "GetRecentSuccesses")
-
-        return jsonify({
-            "Success": True,
-            "Results": rows,
-            "Count": len(rows)
-        })
-
-    except Exception as e:
-        error_msg = f"Exception getting recent successes: {str(e)}"
-        LoggingService.LogException(error_msg, e, "SQLQueriesController", "GetRecentSuccesses")
-        return jsonify({"Success": False, "ErrorMessage": error_msg}), 500
-
 @SQLQueriesBlueprint.route('/GetRecentScanRuns', methods=['GET'])
 def GetRecentScanRuns():
     """Recent scan completions for the Operations dashboard (directive 2026-05-28).

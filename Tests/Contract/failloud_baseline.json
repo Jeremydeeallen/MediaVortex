@@ -88,7 +88,7 @@
     "Features/QualityTesting/QualityTestRepository.py": 29,
     "Features/QualityTesting/QualityTestingBusinessService.py": 39,
     "Features/QualityTesting/QualityTestingViewModel.py": 9,
-    "Features/SQLQueries/SQLQueriesController.py": 10,
+    "Features/SQLQueries/SQLQueriesController.py": 9,
     "Features/ServiceControl/ActiveJobRepository.py": 13,
     "Features/ServiceControl/AttemptAbandonmentSweeper.py": 1,
     "Features/ServiceControl/CrashRecoveryService.py": 6,

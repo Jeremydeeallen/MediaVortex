@@ -12,7 +12,7 @@
                     <h1 class="h3 mb-0">
                         <i class="fas fa-tachometer-alt"></i> Operations Dashboard
                     </h1>
-                    <p class="text-muted mb-0 mt-1">Recent transcode activity, stuck jobs, and troubleshooting tools.</p>
+                    <p class="text-muted mb-0 mt-1">Scans, stuck jobs, and troubleshooting tools. Recent transcodes live on <a href="/History">History</a>.</p>
                 </div>
                 <button type="button" class="btn btn-secondary" onclick="operationsManager.RefreshPage()">
                     <i class="fas fa-sync-alt"></i> Refresh
@@ -51,55 +51,6 @@
                     <button class="btn btn-outline-secondary" onclick="operationsManager.LoadDatabaseInfo()">
                         <i class="fas fa-table"></i> Database Info
                     </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Transcodes — Two Cards Side-by-Side -->
-    <div class="row mb-4">
-        <!-- Recent Successes -->
-        <div class="col-lg-6 mb-3 mb-lg-0">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">
-                        <i class="fas fa-check-circle"></i> Recent Successes
-                    </h5>
-                    <button class="btn btn-sm btn-outline-light" onclick="operationsManager.LoadRecentSuccesses()">
-                        <i class="fas fa-sync-alt"></i> Refresh
-                    </button>
-                </div>
-                <div class="card-body">
-                    <div id="RecentSuccessesContainer" class="text-center py-4">
-                        <div class="spinner-border text-success" role="status">
-                            <span class="visually-hidden">Loading...</span>
-                        </div>
-                        <p class="mt-2">Loading recent successes...</p>
-                    </div>
-                    <div id="RecentSuccessesTableMount"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Recent Failures -->
-        <div class="col-lg-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">
-                        <i class="fas fa-exclamation-circle"></i> Recent Failures
-                    </h5>
-                    <button class="btn btn-sm btn-outline-light" onclick="operationsManager.LoadRecentFailures()">
-                        <i class="fas fa-sync-alt"></i> Refresh
-                    </button>
-                </div>
-                <div class="card-body">
-                    <div id="RecentFailuresContainer" class="text-center py-4">
-                        <div class="spinner-border text-danger" role="status">
-                            <span class="visually-hidden">Loading...</span>
-                        </div>
-                        <p class="mt-2">Loading recent failures...</p>
-                    </div>
-                    <div id="RecentFailuresTableMount"></div>
                 </div>
             </div>
         </div>
@@ -323,8 +274,6 @@ class OperationsManager {
     }
 
     RefreshPage() {
-        this.LoadRecentSuccesses();
-        this.LoadRecentFailures();
         this.LoadRecentScans();
         this.LoadStuckJobs();
         this.showAlert('Page refreshed', 'info');
@@ -597,48 +546,6 @@ class OperationsManager {
         }
     }
 
-    async LoadRecentSuccesses() {
-        const Spinner = document.getElementById('RecentSuccessesContainer');
-        try {
-            const response = await fetch('/api/SQLQueries/GetRecentSuccesses?limit=15');
-            const data = await response.json();
-            if (!data.Success) {
-                Spinner.innerHTML = `<div class="alert alert-danger m-0"><i class="fas fa-exclamation-triangle"></i> Error: ${data.ErrorMessage}</div>`;
-                return;
-            }
-            const Rows = data.Results || [];
-            if (window.OperationsTables) window.OperationsTables.RenderSuccesses(Rows);
-            if (Rows.length === 0) {
-                Spinner.innerHTML = '<i class="fas fa-info-circle fa-3x text-muted mb-3"></i><p class="text-muted">No recent successful transcodes found.</p>';
-            } else {
-                Spinner.innerHTML = '';
-            }
-        } catch (error) {
-            Spinner.innerHTML = `<div class="alert alert-danger m-0"><i class="fas fa-exclamation-triangle"></i> Error loading successes: ${error.message}</div>`;
-        }
-    }
-
-    async LoadRecentFailures() {
-        const Spinner = document.getElementById('RecentFailuresContainer');
-        try {
-            const response = await fetch('/api/FailureTracking/RecentFailures?limit=20');
-            const data = await response.json();
-            if (!data.Success) {
-                Spinner.innerHTML = `<div class="alert alert-danger m-0"><i class="fas fa-exclamation-triangle"></i> Error: ${data.ErrorMessage}</div>`;
-                return;
-            }
-            const Rows = data.Failures || [];
-            if (window.OperationsTables) window.OperationsTables.RenderFailures(Rows);
-            if (Rows.length === 0) {
-                Spinner.innerHTML = '<i class="fas fa-check-circle fa-3x text-success mb-3"></i><p class="text-muted">No recent failures found.</p>';
-            } else {
-                Spinner.innerHTML = '';
-            }
-        } catch (error) {
-            Spinner.innerHTML = `<div class="alert alert-danger m-0"><i class="fas fa-exclamation-triangle"></i> Error loading failures: ${error.message}</div>`;
-        }
-    }
-
     async LoadRecentScans() {
         const Spinner = document.getElementById('RecentScansContainer');
         try {
@@ -685,14 +592,6 @@ class OperationsManager {
             Banner.innerHTML = '';
         }
     }
-
-    LoadMediaFileComparisonForPath(FilePath) {
-        document.getElementById('FilePathInput').value = FilePath;
-        document.getElementById('FileIdInput').value = '';
-        this.LoadMediaFileComparison();
-        // Scroll to comparison section
-        document.getElementById('ComparisonResults').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
 }
 
 // Initialize
@@ -730,48 +629,6 @@ class _FileNameRenderer extends ICellRenderer {
 }
 
 // directive: table-renderer-service | // see shared-table-renderer.S1
-class _ReductionBadgeRenderer extends ICellRenderer {
-    Render(_V, Row) {
-        const Span = document.createElement('span');
-        Span.className = 'badge';
-        if (Row.SizeReductionPercent != null) {
-            const Pct = Row.SizeReductionPercent;
-            Span.classList.add('bg-' + (Pct > 50 ? 'success' : Pct >= 30 ? 'primary' : 'secondary'));
-            Span.textContent = Pct.toFixed(1) + '%';
-        } else {
-            Span.classList.add('bg-secondary');
-            Span.textContent = 'N/A';
-        }
-        return Span;
-    }
-}
-
-// directive: table-renderer-service | // see shared-table-renderer.S1
-class _VmafBadgeRenderer extends ICellRenderer {
-    Render(_V, Row) {
-        const Span = document.createElement('span');
-        if (Row.VMAF != null) {
-            const V = parseFloat(Row.VMAF);
-            Span.className = 'badge bg-' + (V >= 88 ? 'success' : V >= 80 ? 'info' : 'warning');
-            Span.textContent = V.toFixed(1);
-        } else {
-            Span.className = 'text-muted';
-            Span.textContent = '-';
-        }
-        return Span;
-    }
-}
-
-// directive: table-renderer-service | // see shared-table-renderer.S1
-class _DurationSecondsRenderer extends ICellRenderer {
-    Render(_V, Row) {
-        const Span = document.createElement('span');
-        Span.textContent = Row.TranscodeDurationSeconds != null ? `${Math.round(Row.TranscodeDurationSeconds)}s` : 'N/A';
-        return Span;
-    }
-}
-
-// directive: table-renderer-service | // see shared-table-renderer.S1
 class _ShortDateRenderer extends ICellRenderer {
     constructor(Opts) { super(); this._Field = Opts?.Field; }
     Render(_V, Row) {
@@ -790,40 +647,6 @@ class _DateTimeRenderer extends ICellRenderer {
         const D = Row[this._Field];
         Span.textContent = D ? window.formatTime(D, 'datetime') : 'N/A';
         return Span;
-    }
-}
-
-// directive: table-renderer-service | // see shared-table-renderer.S1
-class _ServiceBadgeRenderer extends ICellRenderer {
-    Render(Value) {
-        const Span = document.createElement('span');
-        Span.className = 'badge bg-' + (Value === 'Transcode' ? 'primary' : 'info');
-        Span.textContent = Value || '';
-        return Span;
-    }
-}
-
-// directive: table-renderer-service | // see shared-table-renderer.S1
-class _FailureMessageRenderer extends ICellRenderer {
-    Render(_V, Row) {
-        const Span = document.createElement('span');
-        Span.textContent = Truncate(Row.FailureReason || 'No error message', 80);
-        if (Row.FailureReason) Span.title = Row.FailureReason;
-        return Span;
-    }
-}
-
-// directive: table-renderer-service | // see shared-table-renderer.S1
-class _FailureCompareButtonRenderer extends ICellRenderer {
-    Render(_V, Row) {
-        const Btn = document.createElement('button');
-        Btn.className = 'btn btn-sm btn-outline-primary';
-        Btn.innerHTML = '<i class="fas fa-search"></i>';
-        Btn.addEventListener('click', E => {
-            E.stopPropagation();
-            if (window.operationsManager) window.operationsManager.LoadMediaFileComparisonForPath(Row.FileName);
-        });
-        return Btn;
     }
 }
 
@@ -954,56 +777,9 @@ const BuildTable = (Mount, Rows, Cols, RendererRegister) => {
     return { Table: T, Source: Src, Bus };
 };
 
-let SuccessTable = null;
-let FailuresTable = null;
 let ScansTable = null;
 let StuckTable = null;
 let ResultsTable = null;
-
-// directive: table-renderer-service | // see shared-table-renderer.S1
-const RenderSuccesses = (Rows) => {
-    const Mount = document.getElementById('RecentSuccessesTableMount');
-    if (SuccessTable) { SuccessTable.Table.Destroy(); SuccessTable = null; }
-    if (!Rows.length) { Mount.innerHTML = ''; return; }
-    const Cols = [
-        new ColumnDefinition({ Key: 'FileName', Header: 'File', Sortable: true, CellRendererName: 'OpsFileName' }),
-        new ColumnDefinition({ Key: 'ProfileName', Header: 'Profile', Sortable: true }),
-        new ColumnDefinition({ Key: 'SizeReductionPercent', Header: 'Reduction', Sortable: true, CellRendererName: 'OpsReduction' }),
-        new ColumnDefinition({ Key: 'VMAF', Header: 'VMAF', Sortable: true, CellRendererName: 'OpsVmaf' }),
-        new ColumnDefinition({ Key: 'TranscodeDurationSeconds', Header: 'Duration', Sortable: true, CellRendererName: 'OpsDurSec' }),
-        new ColumnDefinition({ Key: 'AttemptDate', Header: 'Date', Sortable: true, CellRendererName: 'OpsShortDate', CellRendererOptions: { Field: 'AttemptDate' } })
-    ];
-    SuccessTable = BuildTable(Mount, Rows, Cols, R => {
-        R.Register('OpsFileName', _FileNameRenderer);
-        R.Register('OpsReduction', _ReductionBadgeRenderer);
-        R.Register('OpsVmaf', _VmafBadgeRenderer);
-        R.Register('OpsDurSec', _DurationSecondsRenderer);
-        R.Register('OpsShortDate', _ShortDateRenderer);
-    });
-    SuccessTable.Table.Render();
-};
-
-// directive: table-renderer-service | // see shared-table-renderer.S1
-const RenderFailures = (Rows) => {
-    const Mount = document.getElementById('RecentFailuresTableMount');
-    if (FailuresTable) { FailuresTable.Table.Destroy(); FailuresTable = null; }
-    if (!Rows.length) { Mount.innerHTML = ''; return; }
-    const Cols = [
-        new ColumnDefinition({ Key: 'ServiceType', Header: 'Service', Sortable: true, CellRendererName: 'OpsServiceBadge' }),
-        new ColumnDefinition({ Key: 'FileName', Header: 'File', Sortable: true, CellRendererName: 'OpsFileName' }),
-        new ColumnDefinition({ Key: 'FailureReason', Header: 'Error', CellRendererName: 'OpsFailureMsg' }),
-        new ColumnDefinition({ Key: 'FailureDate', Header: 'Date', Sortable: true, CellRendererName: 'OpsShortDate', CellRendererOptions: { Field: 'FailureDate' } }),
-        new ColumnDefinition({ Key: '__Actions', Header: 'Actions', CellRendererName: 'OpsCompareBtn' })
-    ];
-    FailuresTable = BuildTable(Mount, Rows, Cols, R => {
-        R.Register('OpsServiceBadge', _ServiceBadgeRenderer);
-        R.Register('OpsFileName', _FileNameRenderer);
-        R.Register('OpsFailureMsg', _FailureMessageRenderer);
-        R.Register('OpsShortDate', _ShortDateRenderer);
-        R.Register('OpsCompareBtn', _FailureCompareButtonRenderer);
-    });
-    FailuresTable.Table.Render();
-};
 
 // directive: table-renderer-service | // see shared-table-renderer.S1
 const RenderScans = (Rows) => {
@@ -1071,13 +847,11 @@ const DestroyResults = () => {
     if (Mount) Mount.innerHTML = '';
 };
 
-window.OperationsTables = { RenderSuccesses, RenderFailures, RenderScans, RenderStuckJobs, RenderResults, DestroyResults };
+window.OperationsTables = { RenderScans, RenderStuckJobs, RenderResults, DestroyResults };
 
 // directive: table-renderer-service | // see shared-table-renderer.S1
 const TriggerInitialLoads = () => {
     if (!window.operationsManager) return false;
-    window.operationsManager.LoadRecentSuccesses();
-    window.operationsManager.LoadRecentFailures();
     window.operationsManager.LoadRecentScans();
     window.operationsManager.LoadStuckJobs();
     return true;

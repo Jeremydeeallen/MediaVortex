@@ -37,6 +37,12 @@
                         <span class="badge rounded-pill bg-success d-none" id="NavActiveJobsCount"
                               style="position: absolute; top: 2px; right: -6px; font-size: 0.65em; padding: 3px 6px; pointer-events: none;"></span>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'RecentTranscodes.RecentTranscodesPage' %}active{% endif %}" href="/History" data-bs-toggle="tooltip" data-bs-placement="bottom"
+                           title="Recent transcode results and failures">
+                            <i class="fas fa-history"></i> History
+                        </a>
+                    </li>
                     <li class="nav-item" style="position: relative;">
                         <a class="nav-link {% if request.endpoint == 'work_bucket.render_page' and request.view_args and request.view_args.get('url_key') == 'Transcode' %}active{% endif %}" href="/Work/Transcode" data-bs-toggle="tooltip" data-bs-placement="bottom"
                            title="All 3 when transcode is required (video + audio + container)">

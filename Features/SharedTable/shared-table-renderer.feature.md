@@ -18,9 +18,10 @@
 | W4 | Review failure cap exceptions on `/FailedJobs` | Failed jobs table (paged + sortable + search + reset action) | `GET /api/FailedJobs?page=N&pageSize=N&sort=Key:DIR&q=text` | `Templates/FailedJobs.html` (module script); `ServerPagedDataSource` |
 | W5 | Review savings + CPU temperatures on `/Stats` | Savings By Volume table + per-core temperature card grid | `LoadSavingsByVolume` -> `/api/TeamStatus/SavingsByVolume`; CPU poll -> Refresh | `Templates/Status.html` (module script); `ClientArrayDataSource` |
 | W6 | Run operator queries on `/SQLQueries` | Result table (virtualized above 500 rows) | `DisplayResults(rows)` -> `SetRows + Refresh` | `Templates/SQLQueries.html` (module script); `ClientArrayDataSource` + `Virtualizer` |
-| W7 | Run maintenance ops on `/Operations` | DisplayResults + LoadRecentSuccesses + LoadRecentFailures + LoadRecentScans + LoadStuckJobs (5 tables on one page) | per-operation fetch -> `SetRows + Refresh` | `Templates/Operations.html` (module script); `ClientArrayDataSource` per table |
+| W7 | Run maintenance ops on `/Operations` | DisplayResults + LoadRecentScans + LoadStuckJobs (3 tables on one page) | per-operation fetch -> `SetRows + Refresh` | `Templates/Operations.html` (module script); `ClientArrayDataSource` per table |
 | W8 | Drill into optimization breakdowns on `/Optimization` | renderBreakdownTable (x3) + toggleDetails + Jellyfin analysis + renderFileTable + log-files + GPU devices | each surface owns a `TableRenderer` instance | `Templates/Optimization.html` (module script); `ClientArrayDataSource` |
 | W9 | Compose a clip set on `/ClipBuilder` | Clip table (HTML5 drag-to-reorder) + export history + browse file picker | drag drops mutate `ClientArrayDataSource._Rows`, then `Refresh()` | `Templates/ClipBuilder.html` (module script) |
+| W10 | Review recent transcode outcomes on `/History` | Recent Failures + Recent Transcodes tables | `GET /api/RecentTranscodes` -> one `ClientArrayDataSource` per table | `Templates/History.html` (module script) |
 
 ## Success Criteria
 

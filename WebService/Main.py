@@ -453,6 +453,10 @@ class WebServiceApp:
         self.App.register_blueprint(IngestWebhookBlueprint)
         self.App.register_blueprint(FailuresBlueprint)
 
+        # see startup.ST5
+        from Features.RecentTranscodes.RecentTranscodesController import RecentTranscodesBlueprint
+        self.App.register_blueprint(RecentTranscodesBlueprint)
+
         # directive: tv-tier1-classifier-pin | # see startup.ST5
         from Features.ContentClassifier.ContentClassificationRulesController import ContentClassificationRulesBlueprint
         self.App.register_blueprint(ContentClassificationRulesBlueprint)

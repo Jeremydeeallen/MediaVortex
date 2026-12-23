@@ -1,0 +1,68 @@
+from typing import Any, Dict, List
+
+from Core.Database.DatabaseService import DatabaseService
+from Core.Path.Path import Path
+from Core.Path.PathStorageRoots import GetPrefixMap
+from Features.RecentTranscodes.FailureReason import SummarizeFailure
+
+
+_SELECT = (
+    "SELECT ta.Id, ta.AttemptDate, ta.CompletedDate, ta.WorkerName, ta.ProcessingMode, ta.ProfileName, "
+    "ta.StorageRootId, ta.RelativePath, ta.OldSizeBytes, ta.NewSizeBytes, ta.SizeReductionPercent, ta.VMAF, "
+    "ta.FileReplaced, ta.Disposition, ta.DispositionReason, ta.FailureClass, ta.ErrorMessage, "
+    "mf.StorageRootId AS CurrentStorageRootId, mf.RelativePath AS CurrentRelativePath "
+    "FROM TranscodeAttempts ta "
+    "LEFT JOIN MediaFiles mf ON mf.Id = ta.MediaFileId "
+    "WHERE ta.Success = %s AND ta.TestVariantSetId IS NULL "
+    "ORDER BY ta.AttemptDate DESC "
+    "LIMIT %s"
+)
+
+
+# see recent-transcodes.S1
+class RecentTranscodesRepository:
+
+    def __init__(self, Db: DatabaseService = None):
+        self.Db = Db or DatabaseService()
+
+    # see recent-transcodes.S1
+    def GetRecentSuccesses(self, Limit: int) -> List[Dict[str, Any]]:
+        Prefixes = GetPrefixMap()
+        Rows = self.Db.ExecuteQuery(_SELECT, (True, int(Limit)))
+        return [self._Shape(R, Prefixes) for R in Rows]
+
+    # see recent-transcodes.S1
+    def GetRecentFailures(self, Limit: int) -> List[Dict[str, Any]]:
+        Prefixes = GetPrefixMap()
+        Rows = self.Db.ExecuteQuery(_SELECT, (False, int(Limit)))
+        return [self._Shape(R, Prefixes) for R in Rows]
+
+    # see recent-transcodes.S1
+    def _Shape(self, Row, Prefixes) -> Dict[str, Any]:
+        Message = Row['ErrorMessage']
+        OldFile = ''
+        if Row['StorageRootId'] is not None:
+            OldFile = Path(Row['StorageRootId'], Row['RelativePath']).CanonicalDisplay(Prefixes)
+        NewFile = ''
+        if Row['FileReplaced'] and Row['CurrentStorageRootId'] is not None:
+            NewFile = Path(Row['CurrentStorageRootId'], Row['CurrentRelativePath']).CanonicalDisplay(Prefixes)
+        return {
+            'Id': Row['Id'],
+            'AttemptDate': Row['AttemptDate'],
+            'FinishedAt': Row['CompletedDate'] if Row['CompletedDate'] is not None else Row['AttemptDate'],
+            'WorkerName': Row['WorkerName'],
+            'ProcessingMode': Row['ProcessingMode'],
+            'ProfileName': Row['ProfileName'],
+            'OldFile': OldFile,
+            'NewFile': NewFile,
+            'OldSizeBytes': Row['OldSizeBytes'],
+            'NewSizeBytes': Row['NewSizeBytes'],
+            'SizeReductionPercent': Row['SizeReductionPercent'],
+            'VMAF': Row['VMAF'],
+            'FileReplaced': bool(Row['FileReplaced']),
+            'Disposition': Row['Disposition'],
+            'DispositionReason': Row['DispositionReason'],
+            'FailureClass': Row['FailureClass'],
+            'Reason': SummarizeFailure(Message) if Message is not None else '',
+            'ErrorMessage': Message,
+        }
