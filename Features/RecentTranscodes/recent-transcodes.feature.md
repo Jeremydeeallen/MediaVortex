@@ -22,7 +22,7 @@ C2. Blocked files (retry cap reached) appear above recent failures, newest failu
 
 C3. Reset on a blocked row (or Reset all) writes one `FailureBudgetResets` audit row per file, and the file leaves the blocked list on reload.
 
-C4. Recent failures appear above recent transcodes, newest first, one row per attempt: when, worker, mode, full file location, one-line reason (error headline + first ffmpeg error line, never a raw dump); the reason click shows the complete error text.
+C4. Recent failures appear above recent transcodes, collapsed when the page opens; their header shows the count and the date and time of the newest failure, and a click expands the table. Newest first, one row per attempt: when, worker, mode, full file location, one-line reason (error headline + first ffmpeg error line, never a raw dump); the reason click shows the complete error text.
 
 C5. Each completed row shows the full old file location and, when replaced, the full location of the file now on disk; size before -> after, percent saved, VMAF when measured (dash otherwise), and the outcome (Replaced / Requeued / Rejected / Pending + reason).
 
