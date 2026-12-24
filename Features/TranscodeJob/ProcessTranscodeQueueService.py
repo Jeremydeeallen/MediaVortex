@@ -1171,7 +1171,6 @@ class ProcessTranscodeQueueService:
                     'NewSizeBytes': NewSizeBytes,
                     'SizeReductionBytes': SizeReductionBytes,
                     'SizeReductionPercent': SizeReductionPercent,
-                    'QualityTestRequired': True
                 })
 
                 self.UpdateTranscodeFileRecord(Job.FilePath, TranscodeAttemptId, True, OutputFilePath, NewSizeBytes, MediaFileId=Job.MediaFileId)
