@@ -1663,6 +1663,21 @@ class QueueManagementBusinessService:
         """
         return self.RecomputeForFiles(MediaFileIds)
 
+    # see policy.C12 -- the ladder profile id of the file's policy tier when it is above the chosen ladder profile's tier; None otherwise
+    def _PolicyTierProfileIdIfHigher(self, mediaFile, ChosenProfileName: str) -> Optional[int]:
+        from Features.Policy.Target import Undecided
+        from Features.Policy.TargetResolver import TargetResolver
+        from Features.Policy.TierLadderRepository import TierLadderRepository
+        Db = self.DatabaseManager.DatabaseService
+        Ladder = TierLadderRepository(Db).ListTierProfiles()
+        ChosenTier = next((T['QualityTier'] for T in Ladder if T['ProfileName'] == ChosenProfileName), None)
+        if ChosenTier is None:
+            return None
+        FileTarget = TargetResolver(Db).Resolve(int(mediaFile.Id))
+        if isinstance(FileTarget, Undecided) or FileTarget.Tier <= ChosenTier:
+            return None
+        return next(T['ProfileId'] for T in Ladder if T['QualityTier'] == FileTarget.Tier)
+
     # see transcodequeue.C15 -- the profile's encode resolution for this file vs the file's policy target resolution; None when the job may run
     def _DownscaleBelowTargetError(self, mediaFile, ProfileName: Optional[str]) -> Optional[str]:
         from Features.Policy.Target import Undecided
@@ -1778,6 +1793,14 @@ class QueueManagementBusinessService:
                     LoggingService.LogError(errorMsg, "QueueManagementBusinessService", "AddJobToQueue")
                     return {"Success": False, "ErrorMessage": errorMsg}
                 EffectiveProfileName = profile.ProfileName
+                # see policy.C12 -- the chosen tier is a floor: a file whose policy tier is higher encodes at its own tier
+                if IsTranscodeMode:
+                    PolicyProfileId = self._PolicyTierProfileIdIfHigher(mediaFile, EffectiveProfileName)
+                    if PolicyProfileId is not None:
+                        ProfileId = PolicyProfileId
+                        profile = self.ProfileRepository.GetProfileById(ProfileId)
+                        LoggingService.LogInfo(f"Raised {mediaFile.FileName} from {EffectiveProfileName} to its policy tier {profile.ProfileName}", "QueueManagementBusinessService", "AddJobToQueue")
+                        EffectiveProfileName = profile.ProfileName
 
             # see transcodequeue.C15 -- a Transcode job never outputs below the file's policy resolution; ForceAdd cannot override
             if IsTranscodeMode:

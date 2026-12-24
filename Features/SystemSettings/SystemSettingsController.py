@@ -580,7 +580,8 @@ class SystemSettingsController:
                 from Features.Policy.LibraryPolicyRepository import LibraryPolicyRepository
                 Libraries = LibraryPolicyRepository().ListLibraries()
                 return jsonify({'Success': True, 'Data': {'Libraries': [
-                    {'StorageRootId': L.StorageRootId, 'Name': L.Name, 'DefaultQualityTier': L.DefaultQualityTier, 'DefaultContentClass': L.DefaultContentClass}
+                    {'StorageRootId': L.StorageRootId, 'Name': L.Name, 'DefaultQualityTier': L.DefaultQualityTier, 'DefaultContentClass': L.DefaultContentClass,
+                     'LowFpsMaxFps': L.LowFpsMaxFps, 'LowFpsQualityTier': L.LowFpsQualityTier}
                     for L in Libraries
                 ]}}), 200
             # fail-loud-ok: HTTP boundary; logged and surfaced as Success=False
@@ -596,8 +597,8 @@ class SystemSettingsController:
                 StorageRootId = Data.get('StorageRootId')
                 if not isinstance(StorageRootId, int):
                     return jsonify({'Success': False, 'Message': 'StorageRootId (integer) is required'}), 400
-                if 'DefaultQualityTier' not in Data and 'DefaultContentClass' not in Data:
-                    return jsonify({'Success': False, 'Message': 'DefaultQualityTier or DefaultContentClass is required'}), 400
+                if 'DefaultQualityTier' not in Data and 'DefaultContentClass' not in Data and 'LowFpsQualityTier' not in Data:
+                    return jsonify({'Success': False, 'Message': 'DefaultQualityTier, DefaultContentClass or LowFpsQualityTier is required'}), 400
                 Tier = Data.get('DefaultQualityTier')
                 ContentClass = Data.get('DefaultContentClass')
                 ReplaceOverrides = Data.get('ReplaceOverrides', False)
@@ -614,6 +615,11 @@ class SystemSettingsController:
                     Written += Repo.SetDefaultQualityTier(StorageRootId, Tier)
                 if 'DefaultContentClass' in Data:
                     Written += Repo.SetDefaultContentClass(StorageRootId, ContentClass)
+                if 'LowFpsQualityTier' in Data:  # see policy.C12
+                    try:
+                        Written += Repo.SetLowFpsTier(StorageRootId, Data.get('LowFpsMaxFps'), Data.get('LowFpsQualityTier'))
+                    except ValueError as LowFpsEx:
+                        return jsonify({'Success': False, 'Message': str(LowFpsEx)}), 400
                 if Written == 0:
                     return jsonify({'Success': False, 'Message': f'No library with StorageRootId {StorageRootId}'}), 404
                 _SpawnLibraryRecompute(StorageRootId, IncludeOverrides=ReplaceOverrides)

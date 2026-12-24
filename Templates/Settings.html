@@ -2496,8 +2496,8 @@ function LoadLibraryTiers() {
     var Container = $('#LibraryTiersContainer').html('<em class="text-muted small">Loading&hellip;</em>');
     $.get('/api/SystemSettings/LibraryTiers').done(function(R) {
         if (!R.Success) { Container.html('<span class="text-danger small">' + (R.Message || 'Load failed') + '</span>'); return; }
-        var H = '<table class="table table-sm table-bordered mb-0" style="max-width: 640px;">';
-        H += '<thead><tr><th>Library</th><th>Default tier</th><th>Default content class</th><th>Overrides</th><th></th></tr></thead><tbody>';
+        var H = '<table class="table table-sm table-bordered mb-0" style="max-width: 900px;">';
+        H += '<thead><tr><th>Library</th><th>Default tier</th><th title="Files at or below this frame rate use this tier instead of the default (blank = no rule)">Low-fps tier</th><th>Default content class</th><th>Overrides</th><th></th></tr></thead><tbody>';
         (R.Data.Libraries || []).forEach(function(L) {
             H += '<tr data-storage-root-id="' + L.StorageRootId + '"><td class="fw-bold">' + $('<span>').text(L.Name).html() + '</td>';
             H += '<td><select class="form-select form-select-sm library-tier" style="max-width: 200px;">';
@@ -2505,6 +2505,13 @@ function LoadLibraryTiers() {
             _TierList().forEach(function(T) {
                 var Label = (_TranscodingSettings.TierLabels || {})[T];
                 H += '<option value="' + T + '"' + (L.DefaultQualityTier === T ? ' selected' : '') + '>Tier ' + T + (Label ? ' (' + Label + ')' : '') + '</option>';
+            });
+            H += '</select></td>';
+            H += '<td class="text-nowrap"><span class="small">&le;</span> <input type="number" step="0.5" min="1" max="120" class="form-control form-control-sm d-inline-block library-lowfps-max" style="width: 80px;" placeholder="fps" value="' + (L.LowFpsMaxFps == null ? '' : L.LowFpsMaxFps) + '"> <span class="small">fps &rarr;</span> ';
+            H += '<select class="form-select form-select-sm d-inline-block library-lowfps-tier" style="width: 150px;"><option value=""' + (L.LowFpsQualityTier == null ? ' selected' : '') + '>No rule</option>';
+            _TierList().forEach(function(T) {
+                var Label = (_TranscodingSettings.TierLabels || {})[T];
+                H += '<option value="' + T + '"' + (L.LowFpsQualityTier === T ? ' selected' : '') + '>Tier ' + T + (Label ? ' (' + Label + ')' : '') + '</option>';
             });
             H += '</select></td>';
             H += '<td><select class="form-select form-select-sm library-class" style="max-width: 160px;">';
@@ -2526,14 +2533,19 @@ function SaveLibraryTier(Button) {
     var Raw = Tr.find('.library-tier').val();
     var RawClass = Tr.find('.library-class').val();
     var ReplaceOverrides = Tr.find('.library-replace-overrides').is(':checked');
-    var Status = Tr.find('.library-tier-status').text('Saving…');
+    var RawLowTier = Tr.find('.library-lowfps-tier').val();
+    var RawLowFps = Tr.find('.library-lowfps-max').val();
+    var Status = Tr.find('.library-tier-status');
+    if ((RawLowTier === '') !== (RawLowFps === '')) { Status.text('Set both the fps limit and the tier, or clear both.'); return; }
+    Status.text('Saving…');
     $(Button).prop('disabled', true);
     $.ajax({
         url: '/api/SystemSettings/LibraryTiers',
         method: 'PUT',
         contentType: 'application/json',
         timeout: 15000,
-        data: JSON.stringify({ StorageRootId: parseInt(Tr.data('storage-root-id'), 10), DefaultQualityTier: Raw === '' ? null : parseInt(Raw, 10), DefaultContentClass: RawClass === '' ? null : RawClass, ReplaceOverrides: ReplaceOverrides })
+        data: JSON.stringify({ StorageRootId: parseInt(Tr.data('storage-root-id'), 10), DefaultQualityTier: Raw === '' ? null : parseInt(Raw, 10), DefaultContentClass: RawClass === '' ? null : RawClass, ReplaceOverrides: ReplaceOverrides,
+                               LowFpsMaxFps: RawLowFps === '' ? null : parseFloat(RawLowFps), LowFpsQualityTier: RawLowTier === '' ? null : parseInt(RawLowTier, 10) })
     }).done(function(R) {
         Status.text(R.Success ? 'Saved. Re-evaluating library in background.' : (R.Message || 'Save failed'));
     }).fail(function(X) {

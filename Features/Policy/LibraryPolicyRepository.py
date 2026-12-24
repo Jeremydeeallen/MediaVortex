@@ -12,6 +12,8 @@ class LibraryDefaultTier:
     DefaultQualityTier: Optional[int]
     DefaultContentClass: Optional[str]
     ReviewBeforeReplace: bool
+    LowFpsMaxFps: Optional[float]
+    LowFpsQualityTier: Optional[int]
 
 
 # directive: tv-video-rule-tier1, target-policy-1a-tables | # see transcode.ST4, policy.W6
@@ -24,7 +26,7 @@ class LibraryPolicyRepository:
     # directive: tv-video-rule-tier1, profile-row-lookup, target-policy-1a-tables | # see profile-tier-ladder.S4, policy.W6
     def ListLibraries(self) -> List[LibraryDefaultTier]:
         Rows = self.Db.ExecuteQuery(
-            "SELECT Id, Name, DefaultQualityTier, DefaultContentClass, ReviewBeforeReplace FROM StorageRoots ORDER BY Id"
+            "SELECT Id, Name, DefaultQualityTier, DefaultContentClass, ReviewBeforeReplace, LowFpsMaxFps, LowFpsQualityTier FROM StorageRoots ORDER BY Id"
         )
         return [
             LibraryDefaultTier(
@@ -33,6 +35,8 @@ class LibraryPolicyRepository:
                 DefaultQualityTier=int(R.get('DefaultQualityTier')) if R.get('DefaultQualityTier') is not None else None,
                 DefaultContentClass=R.get('DefaultContentClass'),
                 ReviewBeforeReplace=bool(R.get('ReviewBeforeReplace')),
+                LowFpsMaxFps=None if R['LowFpsMaxFps'] is None else float(R['LowFpsMaxFps']),
+                LowFpsQualityTier=None if R['LowFpsQualityTier'] is None else int(R['LowFpsQualityTier']),
             )
             for R in Rows
         ]
@@ -57,6 +61,20 @@ class LibraryPolicyRepository:
     def ListGenreSourcedLibraryIds(self) -> List[int]:
         Rows = self.Db.ExecuteQuery("SELECT Id FROM StorageRoots WHERE GenreSource IS NOT NULL ORDER BY Id")
         return [int(R.get('Id')) for R in Rows]
+
+    # see policy.C12 -- files at or below MaxFps take Tier (both None clears the rule)
+    def SetLowFpsTier(self, StorageRootId: int, MaxFps: Optional[float], Tier: Optional[int]) -> int:
+        if (MaxFps is None) != (Tier is None):
+            raise ValueError("LowFpsMaxFps and LowFpsQualityTier are set together or cleared together")
+        if Tier is not None:
+            from Features.Policy.TierLadderRepository import TierLadderRepository
+            TierLadderRepository(self.Db).AssertLadderTier(Tier)
+            if not 1.0 <= float(MaxFps) <= 120.0:
+                raise ValueError(f"LowFpsMaxFps must be between 1 and 120, got {MaxFps!r}")
+        return int(self.Db.ExecuteNonQuery(
+            "UPDATE StorageRoots SET LowFpsMaxFps = %s, LowFpsQualityTier = %s WHERE Id = %s",
+            (None if MaxFps is None else float(MaxFps), None if Tier is None else int(Tier), int(StorageRootId)),
+        ))
 
     # directive: tv-video-rule-tier1
     def SetDefaultQualityTier(self, StorageRootId: int, Tier: Optional[int]) -> int:

@@ -52,7 +52,7 @@ Every dimension is `Evaluate(Facts, Target) -> Verdict`: a pure function of the 
 
 "Kbps the file's tier encodes at" follows the cell's downscale: Tier 1 outputs 720p for 720p, 1080p and 2160p sources, so all three use the Tier 1 720p cell. Judge and encode read the same `Target`; an override is a tier and changes both.
 
-The file's tier is `MediaFileTargets.Tier` (D13): a file override, else a series override, else the highest tier among its genres that carry one, else the library's default tier. Every library has a default tier.
+The file's tier is `MediaFileTargets.Tier` (D13): a file override, else a series override, else the highest tier among its genres that carry one, else the library's low-frame-rate tier when the file is at or below its fps limit (`policy.feature.md` C12), else the library's default tier. Every library has a default tier. Queueing at a chosen tier never encodes below the file's tier.
 
 The bucket names the next stage (D2). A stage fixes its own dimension only (Transcode and Remux both write mp4, so container is fixed by either); the file then re-buckets and moves to the next stage until all three pass.
 

@@ -263,6 +263,11 @@
       "is_generated": "NEVER",
       "is_nullable": "YES"
     },
+    "loudnessmode": {
+      "data_type": "text",
+      "is_generated": "NEVER",
+      "is_nullable": "NO"
+    },
     "loudnesstolerance": {
       "data_type": "real",
       "is_generated": "NEVER",
@@ -4990,6 +4995,16 @@
       "data_type": "bigint",
       "is_generated": "NEVER",
       "is_nullable": "NO"
+    },
+    "lowfpsmaxfps": {
+      "data_type": "numeric",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
+    },
+    "lowfpsqualitytier": {
+      "data_type": "integer",
+      "is_generated": "NEVER",
+      "is_nullable": "YES"
     },
     "name": {
       "data_type": "text",
