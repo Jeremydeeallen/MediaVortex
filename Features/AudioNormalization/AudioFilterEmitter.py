@@ -3,7 +3,7 @@ from typing import List, Optional
 
 from Core.Logging.LoggingService import LoggingService
 from Features.AudioNormalization.AudioDispositionResolver import AudioDispositionResolver
-from Features.AudioNormalization.AudioPolicyTracks import EmitsDialogBoost, OriginalTargetLufs
+from Features.AudioNormalization.AudioPolicyTracks import EmitsDialogBoost, LoudnessMode, OriginalTargetLufs
 from Features.AudioNormalization.LanguageDetector import LanguageDetector
 from Features.AudioNormalization.Repositories.AudioComplianceRulesRepository import AudioComplianceRulesRepository
 
@@ -87,6 +87,13 @@ def _BuildTrack0Chain(MediaFile, TargetLufs, TargetTruePeakDbtp, SampleLimitHead
     )
 
 
+# see audio-normalization.C47 -- one fixed cut to the target, never a boost, no level riding; the same peak limiter as the normalize chain
+def _BuildTurnDownChain(MediaFile, TargetLufs, TargetTruePeakDbtp, SampleLimitHeadroomDb):
+    GainDb = min(0.0, float(TargetLufs) - float(_GetField(MediaFile, 'SourceIntegratedLufs')))
+    SampleLimit = _DbToLinear(float(TargetTruePeakDbtp) - float(SampleLimitHeadroomDb))
+    return f"volume={GainDb:.2f}dB,{_AlimiterArg(SampleLimit)}"
+
+
 # directive: audio-dialog-boost-real | # see audio-normalization.ST3
 def _BuildDialogBoostLoudnormFilter(TargetLufs, TargetLra, TargetTruePeakDbtp, MeasuredI=None, MeasuredLra=None, MeasuredTp=None, MeasuredThresh=None):
     Base = (
@@ -140,6 +147,7 @@ class AudioFilterEmitter:
         DefaultLanguage = self._PickDefaultLanguage(AudioStreams, StreamLanguageMap, EffectiveDefault)
         EmitDialogBoost = EmitsDialogBoost(Policy) and self._ShouldEmitDialogBoost(DemucsPremixPath, VocalsRmsDbfs, R['Track1VocalsRmsFallbackDbfs'])
         OriginalLufs = OriginalTargetLufs(Policy)
+        Mode = LoudnessMode(Policy)
         Blocks = []
         OutputIndex = 0
         # directive: dialog-boost-emission-integrity | # see .claude/directive.md C1 -- boost is per-file, emit once before per-stream Original loop.
@@ -150,7 +158,7 @@ class AudioFilterEmitter:
             StreamIdx = Stream.get('index', 0)
             Language = StreamLanguageMap.get(StreamIdx, 'und')
             IsDefault = (Language == DefaultLanguage) and not EmitDialogBoost
-            Blocks.append(self._BuildOriginalBlock(MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R, OriginalLufs))
+            Blocks.append(self._BuildOriginalBlock(MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R, OriginalLufs, Mode))
             OutputIndex += 1
         return Blocks
 
@@ -161,12 +169,12 @@ class AudioFilterEmitter:
         return Emit
 
     # directive: bug-0087-audio-per-stream-channels | # see audio-normalization.ST3
-    def _BuildOriginalBlock(self, MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R, TargetLufs):
+    def _BuildOriginalBlock(self, MediaFile, Stream, Language, StreamIdx, OutputIndex, IsDefault, R, TargetLufs, Mode):
         Channels = max(1, min(8, int(Stream.get('channels') or 2)))
         Bitrate = max(MIN_TRANSPARENT_KBPS_PER_CH, int(R['Track0BitratePerChannelKbps']), int(R['Track0MinPerChannelKbps'])) * Channels
         TargetTp = float(R['TargetTruePeakDbtp'])
         CodecName = _ResolveFfmpegCodec(R.get('Track0Codec', 'aac'))
-        Block = TrackBlock(Label='Original', Language=Language, Strategy='linear_loudnorm')
+        Block = TrackBlock(Label='Original', Language=Language, Strategy='turn_down_only' if Mode == 'turn_down_only' else 'linear_loudnorm')
         Block.MapArgs = ['-map', f'0:a:{StreamIdx}']
         Block.CodecArgs = [
             f'-c:a:{OutputIndex}', CodecName,
@@ -175,7 +183,8 @@ class AudioFilterEmitter:
         ]
         if CodecName == 'libopus' and Channels > 2:
             Block.CodecArgs.extend([f'-mapping_family:a:{OutputIndex}', '1'])
-        Filter = _BuildTrack0Chain(MediaFile, TargetLufs, TargetTp, float(R['SampleLimitHeadroomDb']))
+        ChainBuilder = _BuildTurnDownChain if Mode == 'turn_down_only' else _BuildTrack0Chain
+        Filter = ChainBuilder(MediaFile, TargetLufs, TargetTp, float(R['SampleLimitHeadroomDb']))
         if CodecName == 'libopus' and Channels > 2:
             Filter = f"aformat=channel_layouts=5.1|7.1,{Filter}"
         Block.FilterArgs = [f'-filter:a:{OutputIndex}', Filter]

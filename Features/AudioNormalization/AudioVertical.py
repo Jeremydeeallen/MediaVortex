@@ -6,7 +6,7 @@ from Core.Logging.LoggingService import LoggingService
 from Features.MediaFile.Domain.MediaFileScope import IsAudioOnlyContainer
 from Repositories.DatabaseManager import DatabaseManager
 from Features.AudioNormalization.AudioPolicyAdmissionGate import AudioPolicyAdmissionGate
-from Features.AudioNormalization.AudioPolicyTracks import EmitsDialogBoost, LoudnessTolerance, OriginalTargetLufs
+from Features.AudioNormalization.AudioPolicyTracks import EmitsDialogBoost, LoudnessMode, LoudnessTolerance, OriginalTargetLufs
 
 
 # directive: transcode-flow-canonical -- C33
@@ -56,13 +56,17 @@ class AudioVertical:
             if getattr(Mf, 'HasDialogBoostTrack', None) is True:
                 return (True, None)
             return (False, 'no_dialog_boost')
-        return self._EvaluateLoudness(Mf, OriginalTargetLufs(Policy), LoudnessTolerance(Policy))
+        return self._EvaluateLoudness(Mf, OriginalTargetLufs(Policy), LoudnessTolerance(Policy), LoudnessMode(Policy))
 
-    # see audio-normalization.C44 -- a policy without Dialog Boost judges the file's measured loudness against the Original target
-    def _EvaluateLoudness(self, Mf, TargetLufs, Tolerance):
+    # see audio-normalization.C44, C47 -- a policy without Dialog Boost judges measured loudness against the Original target; turn_down_only passes anything at or below it
+    def _EvaluateLoudness(self, Mf, TargetLufs, Tolerance, Mode):
         Measured = getattr(Mf, 'SourceIntegratedLufs', None)
         if Measured is None:
             return (None, 'missing_input:SourceIntegratedLufs')
+        if Mode == 'turn_down_only':
+            if float(Measured) <= TargetLufs + Tolerance:
+                return (True, None)
+            return (False, f'loudness:{float(Measured):.1f}>{TargetLufs:.1f}+{Tolerance:.1f}')
         if abs(float(Measured) - TargetLufs) <= Tolerance:
             return (True, None)
         return (False, f'loudness:{float(Measured):.1f}!={TargetLufs:.1f}+-{Tolerance:.1f}')

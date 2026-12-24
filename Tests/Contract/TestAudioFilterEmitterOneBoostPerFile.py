@@ -42,6 +42,7 @@ def _Policy():
         'LanguageDefault': 'eng',
         'EnableSpeechLanguageDetection': False,
         'EmitTracks': [{'Label': 'Original', 'TargetLufs': -23}, {'Label': 'Dialog Boost', 'TargetLufs': -23}],
+        'LoudnessMode': 'normalize',
     }
 
 

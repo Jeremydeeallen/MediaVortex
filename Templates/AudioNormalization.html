@@ -164,10 +164,10 @@
       <div class="card mb-3">
         <div class="card-header"><strong>Audio per library</strong></div>
         <div class="card-body">
-          <div class="small text-muted mb-2">Which tracks an Audio job writes for files in each library, the loudness target of the Original track, and how far a file's measured loudness may sit from that target before it needs an Audio job (tolerance). "Original only" writes one normalized track, no Dialog Boost, no vocal separation. Codec and bitrate come from the Audio Rules above for every library. A library without its own row uses the global policy. Saving recomputes audio compliance for every file.</div>
+          <div class="small text-muted mb-2">Which tracks an Audio job writes for files in each library, the loudness target of the Original track, and how far a file's measured loudness may sit from that target before it needs an Audio job (tolerance). Loudness "Turn down only" lowers files louder than the target with one fixed cut and leaves quieter files untouched (they pass as they are). "Original only" writes one normalized track, no Dialog Boost, no vocal separation. Codec and bitrate come from the Audio Rules above for every library. A library without its own row uses the global policy. Saving recomputes audio compliance for every file.</div>
           <table class="table table-sm align-middle mb-0">
-            <thead><tr><th>Library</th><th>Tracks</th><th>Original target (LUFS)</th><th>Tolerance (&plusmn; LU)</th><th>Source</th><th></th></tr></thead>
-            <tbody id="LibAudio_Body"><tr><td colspan="5" class="text-muted">Loading...</td></tr></tbody>
+            <thead><tr><th>Library</th><th>Tracks</th><th>Loudness</th><th>Original target (LUFS)</th><th>Tolerance (&plusmn; LU)</th><th>Source</th><th></th></tr></thead>
+            <tbody id="LibAudio_Body"><tr><td colspan="7" class="text-muted">Loading...</td></tr></tbody>
           </table>
           <div id="LibAudio_Msg" class="small mt-2"></div>
         </div>
@@ -328,6 +328,9 @@ async function LoadLibraryAudio() {
         '<td><select class="form-select form-select-sm" id="LibAudio_Tracks_' + Root.Id + '">' +
           '<option value="boost"' + (Boost ? ' selected' : '') + '>Original + Dialog Boost</option>' +
           '<option value="original"' + (Boost ? '' : ' selected') + '>Original only</option></select></td>' +
+        '<td><select class="form-select form-select-sm" id="LibAudio_Mode_' + Root.Id + '" title="Normalize: raise or lower every file to the target. Turn down only: lower loud files to the target with one fixed cut; quiet files are left as they are.">' +
+          '<option value="normalize"' + (Policy.LoudnessMode === 'turn_down_only' ? '' : ' selected') + '>Normalize (up or down)</option>' +
+          '<option value="turn_down_only"' + (Policy.LoudnessMode === 'turn_down_only' ? ' selected' : '') + '>Turn down only</option></select></td>' +
         '<td><input type="number" step="0.5" class="form-control form-control-sm" id="LibAudio_Lufs_' + Root.Id + '" value="' + LibAudioEsc(Original ? Original.TargetLufs : '') + '"></td>' +
         '<td><input type="number" step="0.5" min="0.5" class="form-control form-control-sm" id="LibAudio_Tol_' + Root.Id + '" value="' + LibAudioEsc(Policy.LoudnessTolerance) + '"></td>' +
         '<td class="small text-muted">' + (Own ? 'library' : 'global') + '</td>' +
@@ -356,6 +359,7 @@ async function SaveLibraryAudio(RootId) {
     LoudnessTolerance: Tolerance, EmitTracks: EmitTracks, UngainablePolicy: G.UngainablePolicy,
     EnableSpeechLanguageDetection: G.EnableSpeechLanguageDetection, LanguageDefault: G.LanguageDefault,
     PreVerticalReNormalizePolicy: G.PreVerticalReNormalizePolicy,
+    LoudnessMode: document.getElementById('LibAudio_Mode_' + RootId).value,
   };
   const R = await fetch('/api/AudioNormalization/Settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Body) });
   const J = await R.json();

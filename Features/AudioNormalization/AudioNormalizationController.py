@@ -63,12 +63,13 @@ UPSERT_POLICY_SQL = (
     "INSERT INTO AudioNormalizationConfig ("
     "Scope, ScopeKey, Enabled, TargetLra, LoudnessTolerance, EmitTracks, "
     "UngainablePolicy, EnableSpeechLanguageDetection, LanguageDefault, "
-    "PreVerticalReNormalizePolicy, LastUpdated"
-    ") VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, NOW()) "
+    "PreVerticalReNormalizePolicy, LoudnessMode, LastUpdated"
+    ") VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, NOW()) "
     "ON CONFLICT (Scope, COALESCE(ScopeKey, '')) DO UPDATE SET "
     "Enabled = EXCLUDED.Enabled, "
     "TargetLra = EXCLUDED.TargetLra, "
     "LoudnessTolerance = EXCLUDED.LoudnessTolerance, "
+    "LoudnessMode = EXCLUDED.LoudnessMode, "
     "EmitTracks = EXCLUDED.EmitTracks, "
     "UngainablePolicy = EXCLUDED.UngainablePolicy, "
     "EnableSpeechLanguageDetection = EXCLUDED.EnableSpeechLanguageDetection, "
@@ -153,11 +154,13 @@ class AudioNormalizationController:
                     bool(Body.get('EnableSpeechLanguageDetection', False)),
                     Body.get('LanguageDefault', 'eng'),
                     ValidatePreVerticalPolicy(Body.get('PreVerticalReNormalizePolicy', 'lazy')),
+                    Body.get('LoudnessMode'),
                 )
-                from Features.AudioNormalization.AudioPolicyTracks import AudioPolicyTracksError, OriginalTargetLufs, ValidateEmitTracks
+                from Features.AudioNormalization.AudioPolicyTracks import AudioPolicyTracksError, LoudnessMode, OriginalTargetLufs, ValidateEmitTracks
                 try:
                     ValidateEmitTracks(Body.get('EmitTracks'))  # see audio-normalization.C45 -- only contract keys are stored
                     OriginalTargetLufs(Body)
+                    LoudnessMode(Body)  # see audio-normalization.C47
                 except AudioPolicyTracksError as PolicyEx:
                     return jsonify({'Success': False, 'Message': str(PolicyEx), 'Data': {}}), 400
                 if float(Body.get('LoudnessTolerance', 3.0)) <= 0:

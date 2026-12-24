@@ -116,6 +116,8 @@ C45. [BUG-0130] TRACK_CONTRACT_IS_WHAT_IS_READ. A policy track carries exactly `
 
 C46. PER_LIBRARY_TOLERANCE_IS_EDITABLE. The "Audio per library" table on `/AudioNormalization` edits each library row's `LoudnessTolerance` (LU) next to its target; a file is audio-compliant when its measured integrated loudness is within that tolerance of the library's Original target (C44), so a tighter tolerance sends more files to the Audio bucket. Verifiable: save the xxx row with tolerance 1.0; `SELECT LoudnessTolerance FROM AudioNormalizationConfig WHERE Scope='library' AND ScopeKey='3'` returns 1.0 and the recompute moves xxx files measured outside -25 +/- 1 LU into `AudioFix`.
 
+C47. LOUDNESS_MODE_PER_LIBRARY. Each policy carries a loudness mode, edited per library on `/AudioNormalization` ("Loudness"). `normalize` (global default; TV and Movies) behaves as C44. `turn_down_only` (xxx) never raises a file: an Audio job lowers a file louder than the Original target to that target with one fixed gain change (no loudness-range processing, so quiet passages stay quiet), and a file at or below the target plus tolerance is audio-compliant as it is, so quiet files are never queued for loudness. Changing one library's mode changes nothing for another library. Verifiable: `Tests/Contract/TestLoudnessMode.py`; live: with xxx on `turn_down_only`, an xxx file measured at -29 LUFS is audio-compliant and an Audio job on an xxx file measured at -18 LUFS writes a track measured at -25 +/- 1 LUFS whose loudness range equals the source's.
+
 ## SOLID Compliance
 
 S1. `AudioFilterEmitter.EmitTracks` orchestrates two builders with distinct

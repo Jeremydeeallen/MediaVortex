@@ -1,7 +1,10 @@
+import re
 from typing import Optional, Tuple, List, Any
 
 from Core.Database.DatabaseService import DatabaseService
 from Core.Logging.LoggingService import LoggingService
+
+_TURN_DOWN_RX = re.compile(r"volume=-?\d+(?:\.\d+)?db,alimiter=")  # see audio-normalization.C47 -- the turn-down-only cut the emitter writes
 
 
 MARK_COMPLETE_SQL = (
@@ -43,10 +46,11 @@ class AudioStateService:
     # directive: audio-vertical-perfection-and-self-healing | # see audio-normalization.S2
     @staticmethod
     def DetectNormalizationInCommand(FFmpegCommand: Optional[str]) -> bool:
-        """True iff the command string contains 'loudnorm' (case-insensitive)."""
+        """True iff the command normalizes audio: a loudnorm filter, or the turn-down-only fixed cut (audio-normalization.C47)."""
         if not FFmpegCommand:
             return False
-        return 'loudnorm' in FFmpegCommand.lower()
+        Lower = FFmpegCommand.lower()
+        return 'loudnorm' in Lower or _TURN_DOWN_RX.search(Lower) is not None
 
     # directive: audio-vertical-perfection-and-self-healing | # see audio-normalization.S2
     @staticmethod
@@ -55,6 +59,8 @@ class AudioStateService:
         if not FFmpegCommand:
             return None
         Lower = FFmpegCommand.lower()
+        if _TURN_DOWN_RX.search(Lower) is not None:
+            return 'linear'
         if 'loudnorm' not in Lower:
             return None
         return 'linear' if 'linear=true' in Lower else 'dynamic'

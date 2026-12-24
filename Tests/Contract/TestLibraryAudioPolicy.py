@@ -15,9 +15,9 @@ from Features.AudioNormalization.AudioPolicyTracks import AudioPolicyTracksError
 from Features.AudioNormalization.AudioVertical import AudioVertical
 from Features.AudioNormalization.Services.PreEncodeAudioPipeline import PreEncodeAudioPipeline
 
-_ORIGINAL_ONLY = {'Scope': 'library', 'ScopeKey': '3', 'LoudnessTolerance': 3.0, 'LanguageDefault': 'eng', 'EnableSpeechLanguageDetection': False,
+_ORIGINAL_ONLY = {'Scope': 'library', 'ScopeKey': '3', 'LoudnessTolerance': 3.0, 'LoudnessMode': 'normalize', 'LanguageDefault': 'eng', 'EnableSpeechLanguageDetection': False,
                   'EmitTracks': [{'Label': 'Original', 'TargetLufs': -25, 'IsDefaultTrack': True}]}
-_WITH_BOOST = {'Scope': 'global', 'ScopeKey': None, 'LoudnessTolerance': 3.0, 'LanguageDefault': 'eng', 'EnableSpeechLanguageDetection': False,
+_WITH_BOOST = {'Scope': 'global', 'ScopeKey': None, 'LoudnessTolerance': 3.0, 'LoudnessMode': 'normalize', 'LanguageDefault': 'eng', 'EnableSpeechLanguageDetection': False,
                'EmitTracks': [{'Label': 'Original', 'TargetLufs': -23}, {'Label': 'Dialog Boost', 'TargetLufs': -23}]}
 
 

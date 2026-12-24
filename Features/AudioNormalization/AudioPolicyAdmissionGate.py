@@ -176,7 +176,7 @@ class AudioPolicyAdmissionGate:
         """Coerce a CaseInsensitiveDict / dict / object policy row into a serializable dict."""
         Result = {}
         for Key in (
-            'Scope', 'ScopeKey', 'Enabled', 'TargetLra', 'LoudnessTolerance',
+            'Scope', 'ScopeKey', 'Enabled', 'TargetLra', 'LoudnessTolerance', 'LoudnessMode',
             'EmitTracks', 'UngainablePolicy', 'EnableSpeechLanguageDetection',
         ):
             Val = _GetField(Policy, Key)

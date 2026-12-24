@@ -77,6 +77,18 @@ def LoudnessTolerance(Policy):
     return float(Value)
 
 
+# see audio-normalization.C47 -- 'normalize' (up or down to target) or 'turn_down_only' (one fixed cut, never a boost)
+LOUDNESS_MODES = ('normalize', 'turn_down_only')
+
+
+# see audio-normalization.C47
+def LoudnessMode(Policy):
+    Value = _Field(Policy, 'LoudnessMode')
+    if Value not in LOUDNESS_MODES:
+        raise AudioPolicyTracksError(f"audio policy {_Field(Policy, 'Scope')}/{_Field(Policy, 'ScopeKey')} has LoudnessMode {Value!r}; allowed: {list(LOUDNESS_MODES)}")
+    return Value
+
+
 # see audio-normalization.C44
 def EmitsDialogBoostFor(MediaFile):
     from Features.AudioNormalization.AudioPolicyResolver import AudioPolicyResolver

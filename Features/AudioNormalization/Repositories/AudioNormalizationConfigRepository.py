@@ -2,7 +2,7 @@ from Core.Database.DatabaseService import DatabaseService
 
 
 SELECT_ALL_COLUMNS = (
-    "Id, Scope, ScopeKey, Enabled, TargetLra, LoudnessTolerance, "
+    "Id, Scope, ScopeKey, Enabled, TargetLra, LoudnessTolerance, LoudnessMode, "
     "EmitTracks, UngainablePolicy, EnableSpeechLanguageDetection, "
     "LanguageDefault, PreVerticalReNormalizePolicy, LastUpdated"
 )
