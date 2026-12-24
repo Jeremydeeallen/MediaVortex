@@ -228,6 +228,7 @@ const _FailureColumns = () => [
     new ColumnDefinition({ Key: 'FinishedAt', Header: 'When', Sortable: true, CellRendererName: 'TxWhen', Width: '95px' }),
     new ColumnDefinition({ Key: 'WorkerName', Header: 'Worker', Sortable: true, CellClass: 'mv-nowrap', Width: '110px' }),
     new ColumnDefinition({ Key: 'ProcessingMode', Header: 'Mode', Sortable: true, Width: '75px' }),
+    new ColumnDefinition({ Key: 'Tier', Header: 'Tier', Sortable: true, CellClass: 'mv-nowrap', Width: '90px' }),
     new ColumnDefinition({ Key: 'OldFile', Header: 'File', Sortable: true, CellRendererName: 'TxPath', CellRendererOptions: { Field: 'OldFile' }, Width: '40%' }),
     new ColumnDefinition({ Key: 'Reason', Header: 'Why it failed', CellRendererName: 'TxWhy' })
 ];
@@ -237,6 +238,7 @@ const _SuccessColumns = () => [
     new ColumnDefinition({ Key: 'FinishedAt', Header: 'When', Sortable: true, CellRendererName: 'TxWhen', Width: '95px' }),
     new ColumnDefinition({ Key: 'WorkerName', Header: 'Worker', Sortable: true, CellClass: 'mv-nowrap', Width: '110px' }),
     new ColumnDefinition({ Key: 'ProcessingMode', Header: 'Mode', Sortable: true, Width: '75px' }),
+    new ColumnDefinition({ Key: 'Tier', Header: 'Tier', Sortable: true, CellClass: 'mv-nowrap', Width: '90px' }),
     new ColumnDefinition({ Key: 'Disposition', Header: 'Outcome', Sortable: true, CellRendererName: 'TxOutcome', Width: '110px' }),
     new ColumnDefinition({ Key: 'OldFile', Header: 'Old file', Sortable: true, CellRendererName: 'TxPath', CellRendererOptions: { Field: 'OldFile' } }),
     new ColumnDefinition({ Key: 'NewFile', Header: 'New file', Sortable: true, CellRendererName: 'TxPath', CellRendererOptions: { Field: 'NewFile' } }),

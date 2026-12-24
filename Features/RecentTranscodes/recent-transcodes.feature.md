@@ -30,6 +30,8 @@ C6. Calibration test-variant encodes never appear.
 
 C7. Loading the page or clicking a reason writes nothing to the database.
 
+C8. Every failure and completed row shows the tier the attempt ran at (`T6 ICQ`, `T7 ICQ Plus`, ...; the profile name for a non-ladder profile), so an escalation reads as consecutive rows at rising tiers.
+
 ## Seams
 
 | ID | Seam | Producer | Wire shape | Consumer expects | Verification |
