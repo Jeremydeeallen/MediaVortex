@@ -127,7 +127,9 @@
   let PageSize = 25;
   let ProfileOptions = [];
   const InitialParams = new URLSearchParams(window.location.search);
-  let View = InitialParams.get('view') === 'files' ? 'files' : 'series';
+  // see work-bucket.W9 -- Transcode opens on files-by-bitrate; ?view= overrides
+  const DefaultView = {{ Bucket.UrlKey | tojson }} === 'Transcode' ? 'files' : 'series';
+  let View = ['files', 'series'].includes(InitialParams.get('view')) ? InitialParams.get('view') : DefaultView;
   let TierOptions = [];
   let LibraryDefaults = {};
   const AllowsBulkQueue = {{ Bucket.AllowsBulkQueue | tojson }};
