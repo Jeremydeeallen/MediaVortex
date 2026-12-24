@@ -34,7 +34,7 @@ class PostTranscodeDispositionDecider:
 
         VmafScore = self._ParseFloat(Attempt.get('VmafScore'))
         if VmafScore is not None:
-            MinThreshold = float(GateConfig.get('VmafAutoReplaceMinThreshold', 80.0))
+            MinThreshold = float(GateConfig['VmafAutoReplaceMinThreshold'])
             VmafMax = GateConfig['VmafMax']  # see policy.C10 -- the attempt's ladder cell ceiling; None = no ceiling
             if VmafScore < MinThreshold:
                 return Disposition(Action='Requeue', Reason='VmafBelowMin')
@@ -51,10 +51,7 @@ class PostTranscodeDispositionDecider:
 
     # directive: transcode-flow-canonical | # see transcode.ST7
     def _QualityTestGloballyEnabled(self, GateConfig: Dict[str, Any]) -> bool:
-        Value = GateConfig.get('QualityTestEnabled')
-        if Value is None:
-            return True
-        return bool(Value)
+        return bool(GateConfig['QualityTestEnabled'])
 
     # directive: transcode-flow-canonical | # see transcode.ST7
     def _MaybeSmartConfidenceSkip(self, Attempt: Dict[str, Any], GateConfig: Dict[str, Any]) -> Optional[Disposition]:
@@ -64,10 +61,10 @@ class PostTranscodeDispositionDecider:
         if BucketKey is None:
             return None
         Stats = self.SmartConfidenceRepo.LookupBucket(BucketKey)
-        MinCount = int(GateConfig.get('MinConfidenceSampleCount', 10))
-        MinRate = float(GateConfig.get('MinConfidencePassRate', 0.95))
-        Sigma = float(GateConfig.get('SigmaMargin', 2.0))
-        MinThreshold = float(GateConfig.get('VmafAutoReplaceMinThreshold', 80.0))
+        MinCount = int(GateConfig['MinConfidenceSampleCount'])
+        MinRate = float(GateConfig['MinConfidencePassRate'])
+        Sigma = float(GateConfig['SigmaMargin'])
+        MinThreshold = float(GateConfig['VmafAutoReplaceMinThreshold'])
         if Stats.SampleCount < MinCount:
             return None
         if Stats.PassRate is None or Stats.PassRate < MinRate:

@@ -1601,27 +1601,6 @@ class QualityTestingBusinessService:
             replacement_result = file_replacement_service.ProcessFileReplacement(TranscodeAttemptId)
 
             if replacement_result.get("Success", False):
-                # Create quality test result record showing test was skipped but file was replaced successfully
-                CurrentTime = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
-                Query = """
-                    INSERT INTO QualityTestResults
-                    (TranscodeAttemptId, TestDuration, PassesThreshold, Rank, ErrorMessage, DateTested, FFmpegCommand, Status, VMAFScore)
-                    VALUES (%s, %s, %s, %s, %s, NOW(), %s, %s, %s)
-                """
-
-                params = (
-                    TranscodeAttemptId,
-                    0.0,  # TestDuration
-                    True,  # PassesThreshold (file was replaced successfully)
-                    1,  # Rank (1 = successful)
-                    "Quality test skipped by user - file replaced automatically",  # ErrorMessage field used for note
-                    "",  # FFmpegCommand
-                    "Success",  # Status
-                    95.0  # VMAFScore (use high score to indicate auto-replacement)
-                )
-
-                result_id = self.DatabaseManager.DatabaseService.ExecuteNonQuery(Query, params)
-
                 LoggingService.LogInfo(f"Successfully replaced file for TranscodeAttempt {TranscodeAttemptId} after skip and created quality test result record",
                                      "QualityTestingBusinessService", "SkipQualityTest")
                 return {"Success": True, "Message": "Quality test skipped and file replaced successfully"}

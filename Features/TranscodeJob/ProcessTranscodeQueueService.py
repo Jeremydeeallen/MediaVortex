@@ -1005,7 +1005,9 @@ class ProcessTranscodeQueueService:
                 "SELECT qualitytestrequired FROM profiles WHERE profilename = %s LIMIT 1",
                 (ProfileName,),
             )
-            QualityTestRequiredForProfile = bool(ProfileRow[0].get('QualityTestRequired')) if ProfileRow else True
+            if not ProfileRow:
+                raise LookupError(f"Profile {ProfileName!r} not found; its QualityTestRequired setting cannot be read")
+            QualityTestRequiredForProfile = bool(ProfileRow[0]['QualityTestRequired'])
 
             Attempt = TranscodeAttemptModel(
                 StorageRootId=Job.StorageRootId,

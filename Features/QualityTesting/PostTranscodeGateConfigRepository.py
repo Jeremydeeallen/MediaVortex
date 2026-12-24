@@ -12,41 +12,31 @@ class PostTranscodeGateConfigRepository(BaseRepository):
     DB-backed settings.
     """
 
+    # see fail-loud.md -- the /settings gate row is the only source; a missing row or failed read raises, never defaults
     def Get(self) -> PostTranscodeGateConfigModel:
-        try:
-            Rows = self.ExecuteQuery(
-                "SELECT Id, VmafAutoReplaceMinThreshold, "
-                "WhenVmafUnavailable, QualityTestEnabled, MaxRequeueAttempts, "
-                "WorkerHeartbeatWindowSec, "
-                "MinConfidenceSampleCount, MinConfidencePassRate, SigmaMargin, "
-                "LastUpdated "
-                "FROM PostTranscodeGateConfig WHERE Id = 1"
-            )
-            if not Rows:
-                LoggingService.LogWarning(
-                    "PostTranscodeGateConfig row Id=1 missing -- returning defaults. "
-                    "Run Scripts/SQLScripts/AddPostTranscodeDisposition.py to seed.",
-                    "PostTranscodeGateConfigRepository", "Get",
-                )
-                return PostTranscodeGateConfigModel()
-            R = Rows[0]
-            return PostTranscodeGateConfigModel(
-                Id=R['Id'],
-                VmafAutoReplaceMinThreshold=float(R['VmafAutoReplaceMinThreshold']),
-                WhenVmafUnavailable=R['WhenVmafUnavailable'],
-                QualityTestEnabled=bool(R['QualityTestEnabled']),
-                MaxRequeueAttempts=int(R['MaxRequeueAttempts']),
-                WorkerHeartbeatWindowSec=int(R['WorkerHeartbeatWindowSec']),
-                MinConfidenceSampleCount=int(R.get('MinConfidenceSampleCount') or 10),
-                MinConfidencePassRate=float(R.get('MinConfidencePassRate') or 0.95),
-                SigmaMargin=float(R.get('SigmaMargin') or 2.0),
-                LastUpdated=R.get('LastUpdated'),
-            )
-        except Exception as Ex:
-            LoggingService.LogException(
-                "Get failed", Ex, "PostTranscodeGateConfigRepository", "Get",
-            )
-            return PostTranscodeGateConfigModel()
+        Rows = self.ExecuteQuery(
+            "SELECT Id, VmafAutoReplaceMinThreshold, "
+            "WhenVmafUnavailable, QualityTestEnabled, MaxRequeueAttempts, "
+            "WorkerHeartbeatWindowSec, "
+            "MinConfidenceSampleCount, MinConfidencePassRate, SigmaMargin, "
+            "LastUpdated "
+            "FROM PostTranscodeGateConfig WHERE Id = 1"
+        )
+        if not Rows:
+            raise LookupError("PostTranscodeGateConfig row Id=1 is missing; seed it with Scripts/SQLScripts/AddPostTranscodeDisposition.py")
+        R = Rows[0]
+        return PostTranscodeGateConfigModel(
+            Id=R['Id'],
+            VmafAutoReplaceMinThreshold=float(R['VmafAutoReplaceMinThreshold']),
+            WhenVmafUnavailable=R['WhenVmafUnavailable'],
+            QualityTestEnabled=bool(R['QualityTestEnabled']),
+            MaxRequeueAttempts=int(R['MaxRequeueAttempts']),
+            WorkerHeartbeatWindowSec=int(R['WorkerHeartbeatWindowSec']),
+            MinConfidenceSampleCount=int(R['MinConfidenceSampleCount']),
+            MinConfidencePassRate=float(R['MinConfidencePassRate']),
+            SigmaMargin=float(R['SigmaMargin']),
+            LastUpdated=R['LastUpdated'],
+        )
 
     # directive: transcode-flow-canonical | # see post-transcode-disposition.C26
     def Update(self, VmafAutoReplaceMinThreshold: Optional[float] = None,

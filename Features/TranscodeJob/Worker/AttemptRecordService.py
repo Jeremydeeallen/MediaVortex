@@ -38,15 +38,16 @@ class AttemptRecordService:
 
             # see post-transcode-disposition.C30 | see post-transcode-disposition.S1
             ProfileName = MediaFile.AssignedProfile if hasattr(MediaFile, 'AssignedProfile') else None
-            QualityTestRequiredForProfile = True
+            QualityTestRequiredForProfile = False
             if ProfileName:
                 # allow: R12 SQL preexisting; relocate to ProfilesRepository in follow-up
                 ProfileRow = self.DatabaseManager.DatabaseService.ExecuteQuery(
                     "SELECT qualitytestrequired FROM profiles WHERE profilename = %s LIMIT 1",
                     (ProfileName,),
                 )
-                if ProfileRow:
-                    QualityTestRequiredForProfile = bool(ProfileRow[0].get('QualityTestRequired'))
+                if not ProfileRow:
+                    raise LookupError(f"Profile {ProfileName!r} not found; its QualityTestRequired setting cannot be read")
+                QualityTestRequiredForProfile = bool(ProfileRow[0]['QualityTestRequired'])
 
             # directive: transcode-flow-canonical -- universal JobMode fallback retires __UNRESOLVED__ sentinel
             JobMode = (getattr(Job, 'ProcessingMode', None) or 'Transcode').strip()

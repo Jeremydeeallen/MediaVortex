@@ -226,12 +226,9 @@ class DispositionDispatcher:
             "SELECT SettingValue FROM SystemSettings WHERE SettingKey = 'BitratePerPixelBoundaries' LIMIT 1",
             (),
         )
-        if not Rows:
-            return [0.03, 0.06, 0.10, 0.16]
-        Raw = Rows[0].get('settingvalue')
-        if not Raw:
-            return [0.03, 0.06, 0.10, 0.16]
-        return json.loads(Raw)
+        if not Rows or not Rows[0]['SettingValue']:
+            raise LookupError("SystemSettings 'BitratePerPixelBoundaries' is missing or empty")
+        return json.loads(Rows[0]['SettingValue'])
 
     # directive: remove-savings-gate | # see disposition.S2
     def _BuildGateInput(self, GateConfig, VmafMax, Floor: Optional[FloorFacts] = None) -> dict:
@@ -240,10 +237,10 @@ class DispositionDispatcher:
             'VmafMax': VmafMax,
             'MinBitrateKbps': Floor.MinBitrateKbps if Floor is not None else None,
             'WhenVmafUnavailable': GateConfig.WhenVmafUnavailable,
-            'QualityTestEnabled': bool(getattr(GateConfig, 'QualityTestEnabled', True)),
-            'MinConfidenceSampleCount': int(getattr(GateConfig, 'MinConfidenceSampleCount', 10)),
-            'MinConfidencePassRate': float(getattr(GateConfig, 'MinConfidencePassRate', 0.95)),
-            'SigmaMargin': float(getattr(GateConfig, 'SigmaMargin', 2.0)),
+            'QualityTestEnabled': GateConfig.QualityTestEnabled,
+            'MinConfidenceSampleCount': GateConfig.MinConfidenceSampleCount,
+            'MinConfidencePassRate': GateConfig.MinConfidencePassRate,
+            'SigmaMargin': GateConfig.SigmaMargin,
         }
 
     # directive: perfect-solid-transcode-pipeline | # see perfect-solid-transcode-pipeline.C8
@@ -263,7 +260,7 @@ class DispositionDispatcher:
             'MinBitrateKbps': Floor.MinBitrateKbps if Floor is not None else None,
             'OutputVideoKbps': Floor.OutputVideoKbps if Floor is not None else None,
             'WhenVmafUnavailable': GateConfig.WhenVmafUnavailable,
-            'QualityTestEnabled': bool(getattr(GateConfig, 'QualityTestEnabled', True)),
+            'QualityTestEnabled': GateConfig.QualityTestEnabled,
         }
 
     # directive: transcode-flow-canonical | # see transcode.ST7 -- NextTierAdjuster ceiling fold
